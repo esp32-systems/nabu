@@ -20,6 +20,8 @@
 //          84h, packet, segment low, mid, high 10h 06h, E4h, 91h (have it) or 90h
 //            then, after 91h, the NABU sends 10h 06h, and gets the packet with each
 //            10h sent twice, then 10h E1h. (If the packet is not there : 10h 06h E4h.)
+//            After 90h, the NABU also sends 10h 06h, which is read here. (MAME's adaptor
+//            does not, so it sees them as commands : nabunetwork.com's adaptor does.)
 //
 //      The status byte : 9Fh would ask the NABU to prompt for a channel code ; 1Fh does not.
 //      (The menu, in phase 11, can choose.) A byte it does not expect is logged, as is each
@@ -28,7 +30,7 @@
 
 #include "adaptor_local.h"
 
-typedef enum { IDLE,SET_STATUS,GET_STATUS,CHANNEL,SEGMENT_REQUEST,SEND_WAIT } STATE;
+typedef enum { IDLE,SET_STATUS,GET_STATUS,CHANNEL,SEGMENT_REQUEST,SEND_WAIT,NOT_FOUND_WAIT } STATE;
 
 static STATE state = IDLE;
 static int count;                                                                   // Bytes of this command so far.
@@ -116,10 +118,14 @@ static void _Received(uint8_t b) {
                     } else {
                         LOG("Adaptor : segment %06X not found",(unsigned)segmentWanted);
                         _Send(0x90);
-                        state = IDLE;
+                        state = NOT_FOUND_WAIT;count = 0;
                     }
                     break;
             }
+            break;
+        case NOT_FOUND_WAIT:                                                        // The NABU's 10h 06h after a 90h.
+            if (b != (count == 0 ? 0x10 : 0x06)) { state = IDLE;_Received(b);break; }
+            if (++count == 2) state = IDLE;
             break;
         case SEND_WAIT:                                                             // The NABU's 10h 06h, then the packet.
             if (b != (count == 0 ? 0x10 : 0x06)) {
@@ -149,7 +155,7 @@ static void _Task(void) {
 }
 
 void ADPInitialise(void) {
-    ADPStartTask(_Task);
+    ADPStartTask(ADPIsExternal() ? ADPExternalTask : _Task);
 }
 
 void ADPReset(void) {

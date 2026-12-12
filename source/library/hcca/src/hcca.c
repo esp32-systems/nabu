@@ -25,6 +25,30 @@
 //
 
 #include "hcca_module.h"
+#include <stdio.h>
+
+//
+//      The HCCA log (the PC's -hccalog) : each byte, as it passes, in hex. A line starts
+//      "N:" for bytes the NABU sent, "A:" for bytes the adaptor sent, whenever the direction
+//      changes (and every 32 bytes).
+//
+static FILE *logFile = NULL;
+static int logDirection = 0,logCount = 0;
+
+void HCCASetLog(const char *fileName) {
+    if (logFile != NULL) fclose(logFile);
+    logFile = (fileName == NULL) ? NULL : fopen(fileName,"w");
+}
+
+static void _Log(int direction,uint8_t b) {
+    if (logFile == NULL) return;
+    if (direction != logDirection || logCount == 32) {
+        fprintf(logFile,"%s%c:",logDirection == 0 ? "" : "\n",direction == 1 ? 'N' : 'A');
+        logDirection = direction;logCount = 0;
+    }
+    fprintf(logFile," %02X",b);logCount++;
+    fflush(logFile);
+}
 
 #define RING_SIZE   (8192)                                                          // A packet, its 10h bytes doubled,
                                                                                     // fits several times.
@@ -73,7 +97,7 @@ void HCCARun(int cycles) {
     if (receiveClock >= HCCA_BYTE_CYCLES) {
         if (!receivedReady) {
             int b = _RingRead(&toNabu);
-            if (b >= 0) { received = b;receivedReady = true;receiveClock -= HCCA_BYTE_CYCLES; }
+            if (b >= 0) { received = b;receivedReady = true;receiveClock -= HCCA_BYTE_CYCLES;_Log(2,b); }
         }
         if (receiveClock > HCCA_BYTE_CYCLES) receiveClock = HCCA_BYTE_CYCLES;      // (Idle time does not save up.)
     }
@@ -85,6 +109,7 @@ uint8_t HCCARead(void) {
 }
 
 void HCCAWrite(uint8_t byte) {
+    _Log(1,byte);
     _RingWrite(&toAdaptor,byte);
     transmitClock = HCCA_BYTE_CYCLES;
 }

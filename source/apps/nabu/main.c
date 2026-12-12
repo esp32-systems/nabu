@@ -28,6 +28,8 @@
 //          -typeat <n>         at frame n (default 120 : 2 seconds)
 //          -load <file>        Quickload this .nabu file (instead of quickload.nabu)
 //          -cycle <n>          cloud.nabu.ca cycle 1-4 for segments (0 : none ; default 2)
+//          -adaptor <host:port>  Use a real adaptor there, instead of the built-in one
+//          -hccalog <file>     Log the HCCA's bytes, both ways, to a file
 //
 //      The runtime's own : -debug starts in the debugger, -headless has no window.
 //
@@ -36,6 +38,7 @@
 #include "z80_module.h"
 #include "control_module.h"
 #include "adaptor_module.h"
+#include "hcca_module.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -58,6 +61,8 @@ static void _Options(void) {
         if (strcmp(option,"-typeat") == 0) typeAt = atoi(value);
         if (strcmp(option,"-load") == 0) loadFile = value;
         if (strcmp(option,"-cycle") == 0) ADPSetCycle(atoi(value));
+        if (strcmp(option,"-hccalog") == 0) HCCASetLog(value);
+        if (strcmp(option,"-adaptor") == 0 && !ADPSetExternal(value)) LOG("-adaptor needs host:port");
     }
 }
 

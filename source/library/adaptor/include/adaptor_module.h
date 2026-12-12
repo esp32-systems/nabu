@@ -22,3 +22,5 @@ void ADPReset(void);                                                            
 uint32_t ADPGetLastSegment(void);                                                   // Last asked for (debugger, menu)
 void ADPSetCycle(int cycle);                                                        // cloud.nabu.ca cycle 1-4 (0 : none)
 int ADPGetCycle(void);
+bool ADPSetExternal(const char *hostPort);                                          // The PC : a real adaptor at host:port
+bool ADPIsExternal(void);

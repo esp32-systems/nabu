@@ -25,6 +25,7 @@ uint8_t HCCARead(void);                                                         
 void HCCAWrite(uint8_t byte);                                                       // Port 80h : send a byte.
 bool HCCAReceiveReady(void);                                                        // A byte is waiting (interrupt 0).
 bool HCCATransmitEmpty(void);                                                       // Ready for another (interrupt 1).
+void HCCASetLog(const char *fileName);                                              // Log the bytes to a file (NULL : off)
 //
 //      The adaptor's side (another task : these do not wait).
 //

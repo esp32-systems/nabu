@@ -27,5 +27,7 @@ bool ADPSegmentExists(uint32_t segment);                                        
 bool ADPGetPacket(uint32_t segment,int packet,ADPPACKET *p);
 uint16_t ADPCRC(const uint8_t *data,int size);
 
+void ADPExternalTask(void);                                                         // adaptor_external.c
+
 void ADPStartTask(void (*task)(void));                                              // adaptor_task.c
 void ADPSleep(int ms);
