@@ -107,7 +107,7 @@ int MAINPROGRAM(void) {
                 framesOption = 0;
             }
             if (++frames == 300) {                                                  // Every 5 seconds, how busy.
-                LOG("%u%% busy (Z80 %u%%, video %u%%), PC $%04X, %uK free",
+                LOG("%u%% busy (Z80 %u%%, video and sound %u%%), PC $%04X, %uK free",
                     (unsigned)(busy * 100 / emulated),(unsigned)(nabuTimeCPU * 100 / emulated),
                     (unsigned)(nabuTimeOther * 100 / emulated),
                     z80.pc,(unsigned)(COMGetFreeSystemMemory() / 1024));

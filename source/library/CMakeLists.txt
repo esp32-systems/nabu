@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage net z80 tms9918 nabu)
+set(LIBRARY_PARTS common display usb keyboard hid sound storage net z80 tms9918 ay8910 nabu)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)

@@ -27,8 +27,22 @@
 //      as the TMS9918A's NTSC frame is : lines 0-191 are the picture, the frame flag is set
 //      as line 191 ends, then the bottom border, the vertical sync and the top border. Each
 //      display line is drawn when the beam has passed it. The chips that are not here yet
-//      (documents/plan.md, phases 4-7) are stubs in _In() and _Out() : the PSG's registers
-//      are kept, and the rest read $FF or as noted.
+//      (documents/plan.md, phases 5-7) are stubs in _In() and _Out() : they read $FF, or as
+//      noted.
+//
+//      Interrupts (NABU Technical Manual) : eight lines, each enabled by a bit of the PSG's
+//      port A (register 14), go to a priority encoder (an F9318). In priority order :
+//
+//          0   HCCA receive (port A bit 7)         4-7 option cards J9-J12 (bits 3-0)
+//          1   HCCA transmit buffer empty (6)
+//          2   keyboard (5)
+//          3   VDP frame (4)
+//
+//      The PSG's port B (register 15) reads the status : bit 0 an interrupt is wanted,
+//      bits 1-3 the number of the highest one, bit 4 printer busy, bits 5 and 6 the HCCA's
+//      framing and overrun errors. The Z80 is in IM 2, and the vector's low byte is the
+//      number x 2. The status is kept up to date whether or not the Z80 has interrupts
+//      enabled : the ROM polls it.
 //
 
 #include "nabu.h"
@@ -41,7 +55,8 @@
 
 static uint8_t *ram = NULL;                                                         // 64K
 static uint8_t control;                                                             // Port $00
-static uint8_t psgLatch,psgRegister[16];                                            // (Stub until phase 4.)
+static uint8_t intLines;                                                            // Interrupt lines (bit 7 = priority 0)
+static uint8_t portB;                                                               // The status the PSG's port B reads
 uint64_t nabuTimeCPU,nabuTimeOther;
 
 // *******************************************************************************************
@@ -70,14 +85,38 @@ static void _SetControl(uint8_t d) {
     control = d;
 }
 
+/**
+ * @brief      Work out the interrupt status (port B), and the Z80's INT line and vector.
+ */
+static void _UpdateIRQ(void) {
+    uint8_t lines = (intLines & ~0x10) | (TMSInterrupt() ? 0x10 : 0);
+    uint8_t wanted = lines & AYGetRegister(14);
+    portB &= 0xF0;
+    if (wanted != 0) {
+        int number = 0;
+        while ((wanted & (0x80 >> number)) == 0) number++;                          // The highest priority (bit 7 first).
+        portB |= 0x01 | (number << 1);
+        z80.vector = number << 1;
+    }
+    Z80SetIRQ(wanted != 0);
+}
+
 static uint8_t _In(uint16_t port) {
     switch (port & 0xFF) {
-        case 0x40:                                                                  // PSG data (registers 14, 15 are
-            return psgRegister[psgLatch & 0x0F];                                    // ports A and B : phase 4).
+        case 0x40:                                                                  // PSG data : port B is the status,
+            if (AYSelected() == 15) return portB;                                   // port A (an output) what was
+            return AYRead();                                                        // written.
+        case 0x41:
+            return 0xFF;
         case 0x91:                                                                  // Keyboard 8251 status : nothing
             return 0x00;                                                            // received (phase 5).
-        case 0xA0:case 0xA1:                                                        // TMS9918A
-            return TMSRead(port & 1);
+        case 0xA0:                                                                  // TMS9918A
+            return TMSRead(0);
+        case 0xA1: {                                                                // (Reading the status clears
+            uint8_t status = TMSRead(1);                                            // its interrupt.)
+            _UpdateIRQ();
+            return status;
+        }
     }
     return 0xFF;                                                                    // HCCA, VDP, option cards, nothing.
 }
@@ -87,9 +126,11 @@ static void _Out(uint16_t port,uint8_t d) {
         case 0x00:
             _SetControl(d);break;
         case 0x40:
-            psgRegister[psgLatch & 0x0F] = d;break;
+            AYWrite(d);
+            if (AYSelected() == 14) _UpdateIRQ();                                   // The interrupt mask.
+            break;
         case 0x41:
-            psgLatch = d;break;
+            AYSelect(d);break;
         case 0xA0:case 0xA1:
             TMSWrite(port & 1,d);break;
     }
@@ -128,7 +169,7 @@ static void _DebugInfo(int line,char *buffer) {
             sprintf(buffer,"CTRL %02X ROM %s",control,(control & 1) ? "OFF" : "ON");break;
         case 1:
             sprintf(buffer,"LEDS %c%c%c PSG MASK %02X",(control & 0x08) ? 'G' : '-',(control & 0x10) ? 'R' : '-',
-                                                     (control & 0x20) ? 'Y' : '-',psgRegister[14]);
+                                                     (control & 0x20) ? 'Y' : '-',AYGetRegister(14));
             break;
         case 2:
             sprintf(buffer,"VDP %02X %02X %02X %02X %02X %02X %02X %02X",TMSGetRegister(0),TMSGetRegister(1),TMSGetRegister(2),
@@ -136,6 +177,9 @@ static void _DebugInfo(int line,char *buffer) {
             break;
         case 3:
             sprintf(buffer,"VDP ST %02X ADDR %04X",TMSGetStatus(),TMSGetAddress());
+            break;
+        case 4:
+            sprintf(buffer,"INT LINES %02X STATUS %02X",intLines | (TMSInterrupt() ? 0x10 : 0),portB);
             break;
         default:
             buffer[0] = '\0';break;
@@ -164,6 +208,8 @@ bool NABUInitialise(void) {
     memset(ram,0,0x10000);
     TMSInitialise();
     NABUDisplayInitialise();
+    AYInitialise(SNDGetSampleFrequency(),NABU_CPU_HZ / 2);
+    SNDSetSource(AYRender);
     #ifdef CPU_DEBUGGER
     DBGSetMachine(NABUPeek,_DebugInfo,_DebugReset);
     z80.ldhhBreak = true;
@@ -179,9 +225,11 @@ bool NABUInitialise(void) {
 void NABUReset(void) {
     Z80Reset();
     TMSReset();
+    AYReset();
     control = 0;
-    psgLatch = 0;
-    memset(psgRegister,0,sizeof(psgRegister));
+    intLines = 0x40;                                                                // The HCCA's transmitter is empty.
+    portB = 0;
+    _UpdateIRQ();
 }
 
 // *******************************************************************************************
@@ -224,7 +272,8 @@ void NABURunFrame(void) {
         cyclesOver -= NABU_LINE_CYCLES;
         if (cyclesOver < 0) cyclesOver = 0;
         uint64_t t1 = COMClockMicroseconds();
-        if (line == TMS_ACTIVE_LINES - 1) TMSEndOfPicture();
+        AYRun(NABU_LINE_CYCLES / 2);                                                // (The PSG's clock is the Z80's / 2.)
+        if (line == TMS_ACTIVE_LINES - 1) { TMSEndOfPicture();_UpdateIRQ(); }
         int row = _DisplayRow(line);
         if (row >= 0) NABUDisplayLine(row);
         nabuTimeCPU += t1 - t0;nabuTimeOther += COMClockMicroseconds() - t1;

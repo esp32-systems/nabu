@@ -14,12 +14,13 @@
 #		make list 			show the apps that will be processed
 #		make emulators		build every app for the PC (SDL3), into build/<app>
 #		make z80test		test the Z80 : the LD H,H break, ZEXDOC and ZEXALL (about 2 minutes)
+#		make aytest		test the AY-3-8910 : tone pitch and envelope
 #
 # *******************************************************************************************
 
 APPS := $(patsubst %/Makefile,%,$(wildcard source/apps/*/Makefile))
 
-.PHONY: build compile clean list emulators z80test
+.PHONY: build compile clean list emulators z80test aytest
 
 build compile clean:
 	@for app in $(APPS); do \
@@ -53,3 +54,11 @@ z80test:
 	@build/z80test-debugger -ldhh
 	@build/z80test -q build/zex/zexdoc.com
 	@build/z80test -q build/zex/zexall.com
+
+#
+#       The AY-3-8910 test (source/tests/aytest).
+#
+aytest:
+	@mkdir -p build
+	@gcc -O2 -Wall -Werror -I source/library/ay8910/include source/tests/aytest/aytest.c source/library/ay8910/src/ay8910.c -o build/aytest
+	@build/aytest

@@ -48,7 +48,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/library)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage net z80 tms9918 nabu)
+foreach(part common display usb keyboard hid sound storage net z80 tms9918 ay8910 nabu)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -83,6 +83,7 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/hid/src/*.c"
     "${LIBDIR}/z80/src/*.c"
     "${LIBDIR}/tms9918/src/*.c"
+    "${LIBDIR}/ay8910/src/*.c"
     "${LIBDIR}/nabu/src/*.c")
 file(GLOB debugger_sources "${LIBDIR}/z80/debugger/*.c")
 list(APPEND SHARED_LIB ${debugger_sources})
