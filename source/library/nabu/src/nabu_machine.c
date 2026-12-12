@@ -27,8 +27,7 @@
 //      as the TMS9918A's NTSC frame is : lines 0-191 are the picture, the frame flag is set
 //      as line 191 ends, then the bottom border, the vertical sync and the top border. Each
 //      display line is drawn when the beam has passed it. The chips that are not here yet
-//      (documents/plan.md, phase 7 : the HCCA) are stubs in _In() and _Out() : they read $FF, or as
-//      noted.
+//      (documents/plan.md : the printer, option cards) read $FF.
 //
 //      Interrupts (NABU Technical Manual) : eight lines, each enabled by a bit of the PSG's
 //      port A (register 14), go to a priority encoder (an F9318). In priority order :
@@ -89,10 +88,18 @@ static void _SetControl(uint8_t d) {
 }
 
 /**
+ * @brief      The lines that change as time passes (to see if they have).
+ */
+static inline uint8_t _Ready(void) {
+    return (HCCAReceiveReady() ? 1 : 0) | (HCCATransmitEmpty() ? 2 : 0) | (NABUKeyboardReady() ? 4 : 0);
+}
+
+/**
  * @brief      Work out the interrupt status (port B), and the Z80's INT line and vector.
  */
 static void _UpdateIRQ(void) {
-    uint8_t lines = (intLines & ~0x30) | (TMSInterrupt() ? 0x10 : 0) | (NABUKeyboardReady() ? 0x20 : 0);
+    uint8_t lines = (intLines & 0x0F) | (HCCAReceiveReady() ? 0x80 : 0) | (HCCATransmitEmpty() ? 0x40 : 0) |
+                    (NABUKeyboardReady() ? 0x20 : 0) | (TMSInterrupt() ? 0x10 : 0);
     uint8_t wanted = lines & AYGetRegister(14);
     portB &= 0xF0;
     if (wanted != 0) {
@@ -106,6 +113,11 @@ static void _UpdateIRQ(void) {
 
 static uint8_t _In(uint16_t port) {
     switch (port & 0xFF) {
+        case 0x80: {                                                                // HCCA (the TR1863) : the byte
+            uint8_t b = HCCARead();                                                 // received.
+            _UpdateIRQ();
+            return b;
+        }
         case 0x40:                                                                  // PSG data : port B is the status,
             if (AYSelected() == 15) return portB;                                   // port A (an output) what was
             return AYRead();                                                        // written.
@@ -139,6 +151,10 @@ static void _Out(uint16_t port,uint8_t d) {
             break;
         case 0x41:
             AYSelect(d);break;
+        case 0x80:                                                                  // HCCA : send a byte.
+            HCCAWrite(d);
+            _UpdateIRQ();
+            break;
         case 0xA0:case 0xA1:
             TMSWrite(port & 1,d);break;
     }
@@ -208,6 +224,7 @@ bool NABUInitialise(void) {
     TMSInitialise();
     NABUDisplayInitialise();
     AYInitialise(SNDGetSampleFrequency(),NABU_CPU_HZ / 2);
+    ADPInitialise();
     SNDSetSource(AYRender);
     #ifdef CPU_DEBUGGER
     DBGSetMachine(NABUPeek,_DebugInfo,_DebugReset);
@@ -227,7 +244,9 @@ void NABUReset(void) {
     AYReset();
     NABUKeyboardReset();
     control = 0;
-    intLines = 0x40;                                                                // The HCCA's transmitter is empty.
+    ADPReset();                                                                     // The adaptor starts again,
+    HCCAReset();                                                                    // and what it had sent goes.
+    intLines = 0;                                                                   // (Option cards : none.)
     portB = 0;
     _UpdateIRQ();
 }
@@ -277,9 +296,10 @@ void NABURunFrame(void) {
         uint64_t t1 = COMClockMicroseconds();
         AYRun(NABU_LINE_CYCLES / 2);                                                // (The PSG's clock is the Z80's / 2.)
         if (line == TMS_ACTIVE_LINES - 1) TMSEndOfPicture();
-        bool wasReady = NABUKeyboardReady();
+        uint8_t wasReady = _Ready();
         NABUKeyboardLine();
-        if (line == TMS_ACTIVE_LINES - 1 || wasReady != NABUKeyboardReady()) _UpdateIRQ();
+        HCCARun(NABU_LINE_CYCLES);
+        if (line == TMS_ACTIVE_LINES - 1 || wasReady != _Ready()) _UpdateIRQ();
         int row = _DisplayRow(line);
         if (row >= 0) NABUDisplayLine(row);
         nabuTimeCPU += t1 - t0;nabuTimeOther += COMClockMicroseconds() - t1;

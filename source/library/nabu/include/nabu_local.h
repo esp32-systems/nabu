@@ -14,6 +14,8 @@
 #include "z80_module.h"
 #include "tms9918_module.h"
 #include "ay8910_module.h"
+#include "hcca_module.h"
+#include "adaptor_module.h"
 
 void NABUDisplayInitialise(void);                                                   // nabu_display.c
 void NABUDisplayLine(int row);
