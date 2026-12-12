@@ -1,0 +1,2 @@
+  -frames <n>         Stop after n frames (a 60th of a second each)
+  -screenshot <file>  With -frames : save the display (.bmp) first
