@@ -10,8 +10,7 @@
 // *******************************************************************************************
 //
 //      Runs the NABU in real time, a frame (a 60th of a second) at a time. F10 is the
-//      debugger. Until the TMS9918A is there (documents/plan.md, phase 3) the screen shows
-//      the front panel LEDs and the state of the network.
+//      debugger. Changes in the network's state are logged (the menu will show them).
 //
 //      In the runtime, these options can be given too (as make run ARGS="...") :
 //
@@ -23,22 +22,8 @@
 
 #include "nabu.h"
 #include "z80_module.h"
-#ifdef CPU_DEBUGGER
-#include "z80_debugger.h"
-#endif
 #include <string.h>
 #include <stdlib.h>
-
-#define SCALE           (4)                                                         // Font pixels are 4 x 4
-#define CELL_W          (6 * SCALE)
-#define CELL_H          (10 * SCALE)
-#define COLOUR_PAPER    (0x000040)
-#define COLOUR_INK      (0xFFFFFF)
-#define COLOUR_TITLE    (0xFFFF40)
-#define COLOUR_GOOD     (0x40FF40)
-#define COLOUR_BAD      (0xFF6040)
-
-extern uint8_t debuggerFont[];                                                      // 5 x 7, $20-$7F (the debugger's)
 
 static const char *screenshot = NULL;
 static int framesOption = 0;
@@ -53,26 +38,6 @@ static void _Options(void) {
         if (strcmp(option,"-screenshot") == 0) screenshot = value;
         if (strcmp(option,"-frames") == 0) framesOption = atoi(value);
     }
-}
-
-/**
- * @brief      Draw a line of text, centred, on text row 'row'.
- */
-static void _Print(int row,const char *s,uint32_t colour) {
-    int x0 = (DSP_WIDTH - (int)strlen(s) * CELL_W) / 2,y0 = row * CELL_H;
-    DSPFillRect(0,y0,DSP_WIDTH,CELL_H,COLOUR_PAPER);
-    for (;*s != '\0';s++,x0 += CELL_W) {
-        char c = (*s < 0x20 || *s > 0x7F) ? '?' : *s;
-        const uint8_t *glyph = debuggerFont + (c - 0x20) * 5;
-        for (int column = 0;column < 5;column++) {
-            for (int line = 0;line < 7;line++) {
-                if (glyph[column] & (1 << line)) {
-                    DSPFillRect(x0 + column * SCALE,y0 + (line + 1) * SCALE,SCALE,SCALE,colour);
-                }
-            }
-        }
-    }
-    DSPFlush(y0,CELL_H);
 }
 
 /**
@@ -95,54 +60,13 @@ static void _Screenshot(const char *name) {
 }
 
 /**
- * @brief      Is the debugger on the screen ? (Nothing else is drawn then.)
+ * @brief      Log the network's state when it changes.
  */
-static bool _DebuggerShowing(void) {
-    #ifdef CPU_DEBUGGER
-    return DBGIsShowing();
-    #else
-    return false;
-    #endif
-}
-
-/**
- * @brief      Show the network's state and the LEDs, if they have changed.
- */
-static void _ShowStatus(bool always) {
-    static char shownNet[64] = "";
-    static int shownLEDs = -1;
+static void _LogNetwork(void) {
+    static char shown[64] = "";
     char now[64];
     NETDescribe(now,sizeof(now));
-    if (always || strcmp(now,shownNet) != 0) {
-        strcpy(shownNet,now);
-        _Print(9,now,NETIsUp() ? COLOUR_GOOD : COLOUR_BAD);
-        LOG("%s",now);
-    }
-    int leds = NABUGetLEDs();
-    if (always || leds != shownLEDs) {
-        shownLEDs = leds;
-        static const uint32_t colours[3] = { 0x40FF40,0xFF4040,0xFFFF40 };
-        int y = 12 * CELL_H;
-        DSPFillRect(0,y,DSP_WIDTH,CELL_H,COLOUR_PAPER);
-        for (int i = 0;i < 3;i++) {
-            int x = DSP_WIDTH / 2 + (i - 1) * 3 * CELL_W - CELL_W / 2;
-            uint32_t c = colours[i];
-            if ((leds & (1 << i)) == 0) c = (c >> 2) & 0x3F3F3F;                    // (Unlit : dim.)
-            DSPFillRect(x,y,CELL_W,CELL_H - SCALE,c);
-        }
-        DSPFlush(y,CELL_H);
-    }
-}
-
-/**
- * @brief      The whole status screen.
- */
-static void _DrawScreen(void) {
-    DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,COLOUR_PAPER);
-    DSPFlush(0,DSP_HEIGHT);
-    _Print(5,"NABU PC",COLOUR_TITLE);
-    _Print(7,COMPlatformName(),COLOUR_INK);
-    _ShowStatus(true);
+    if (strcmp(now,shown) != 0) { strcpy(shown,now);LOG("%s",now); }
 }
 
 /**
@@ -162,11 +86,9 @@ int MAINPROGRAM(void) {
         while (COMAppRunning()) COMUpdate();
         return 1;
     }
-    _DrawScreen();
     LOG("NABU running : F10 the debugger");
     uint64_t next = COMClockMicroseconds(),busy = 0,emulated = 0;
     uint32_t frames = 0,totalFrames = 0;
-    bool wasShowing = false;
     while (COMAppRunning()) {
         uint64_t now = COMClockMicroseconds();
         if (now >= next) {
@@ -176,10 +98,7 @@ int MAINPROGRAM(void) {
             emulated += NABUFrameMicroseconds();
             busy += COMClockMicroseconds() - now;
             totalFrames++;
-            bool showing = _DebuggerShowing();
-            if (wasShowing && !showing) _DrawScreen();                              // (The debugger has gone.)
-            wasShowing = showing;
-            if (!showing && totalFrames % 6 == 0) _ShowStatus(false);
+            if (totalFrames % 30 == 0) _LogNetwork();
             if (framesOption > 0 && (int)totalFrames >= framesOption) {
                 if (screenshot != NULL) _Screenshot(screenshot);
                 #ifdef RUNTIME
@@ -188,8 +107,9 @@ int MAINPROGRAM(void) {
                 framesOption = 0;
             }
             if (++frames == 300) {                                                  // Every 5 seconds, how busy.
-                LOG("%u%% busy (Z80 %u%%), PC $%04X, %uK free",
+                LOG("%u%% busy (Z80 %u%%, video %u%%), PC $%04X, %uK free",
                     (unsigned)(busy * 100 / emulated),(unsigned)(nabuTimeCPU * 100 / emulated),
+                    (unsigned)(nabuTimeOther * 100 / emulated),
                     z80.pc,(unsigned)(COMGetFreeSystemMemory() / 1024));
                 frames = 0;busy = emulated = 0;nabuTimeCPU = nabuTimeOther = 0;
             }

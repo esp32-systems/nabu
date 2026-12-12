@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage net z80 nabu)
+set(LIBRARY_PARTS common display usb keyboard hid sound storage net z80 tms9918 nabu)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)
@@ -31,17 +31,11 @@ endforeach()
 #       host sources are built as part of the library. usb/include/tusb_config.h sets it up.
 #
 #
-#       The Z80 debugger (F10), only in applications that ask for it : CPU_DEBUGGER = 1 in the
-#       application's Makefile, which board.make passes in the environment. Its font is
-#       always there : the menu uses it.
+#       The Z80 debugger (F10) is always built in : the NABU has no function keys, so F10
+#       is free. (CPU_DEBUGGER is defined for the code that is only there with it.)
 #
-set(CPU_DEBUGGER "$ENV{CPU_DEBUGGER}")
-if (CPU_DEBUGGER STREQUAL "ON")
-    file(GLOB debugger_sources ${CMAKE_CURRENT_LIST_DIR}/z80/debugger/*.c)
-    list(APPEND LIBRARY_SOURCES ${debugger_sources})
-else()
-    list(APPEND LIBRARY_SOURCES ${CMAKE_CURRENT_LIST_DIR}/z80/debugger/debugger_font.c)
-endif()
+file(GLOB debugger_sources ${CMAKE_CURRENT_LIST_DIR}/z80/debugger/*.c)
+list(APPEND LIBRARY_SOURCES ${debugger_sources})
 list(APPEND LIBRARY_INCLUDES z80/debugger)
 
 set(TINYUSB_VERSION 32aa284d645c0ec6645e3f3f4d79d47fbe5e1e45)
@@ -63,12 +57,11 @@ list(APPEND LIBRARY_INCLUDES ${TINYUSB_SRC})
 idf_component_register(
     SRCS ${LIBRARY_SOURCES}
     INCLUDE_DIRS ${LIBRARY_INCLUDES}
+    LDFRAGMENTS linker.lf                                                           # (See there : the CPU clock switch.)
     REQUIRES esp_timer esp_driver_usb_serial_jtag esp_driver_i2c esp_driver_gpio esp_lcd esp_hw_support esp_mm heap usb esp_driver_i2s esp_codec_dev fatfs sdmmc esp_driver_sdmmc
              esp_eth esp_netif esp_event lwip esp_http_client esp-tls mbedtls
 )
 
 target_compile_definitions(${COMPONENT_LIB} PUBLIC DEBUG)
-if (CPU_DEBUGGER STREQUAL "ON")
-    target_compile_definitions(${COMPONENT_LIB} PUBLIC CPU_DEBUGGER)
-endif()
+target_compile_definitions(${COMPONENT_LIB} PUBLIC CPU_DEBUGGER)
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wno-unused-variable -Wno-unused-function -Wno-char-subscripts)

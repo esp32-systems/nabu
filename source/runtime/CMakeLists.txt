@@ -24,13 +24,10 @@ endif()
 add_compile_definitions(RUNTIME)
 add_compile_definitions(DEBUG)
 #
-#       The CPU debugger, as on the board, only if the application asks for it
-#       (CPU_DEBUGGER = 1 in its Makefile). -debug starts it stopped.
+#       The CPU debugger (F10) is always there, as on the board : the NABU has no
+#       function keys, so F10 is free. -debug starts it stopped.
 #
-option(CPU_DEBUGGER "Include the CPU debugger" OFF)
-if (CPU_DEBUGGER)
-    add_compile_definitions(CPU_DEBUGGER)
-endif()
+add_compile_definitions(CPU_DEBUGGER)
 #
 #       BACKSLASH=1 makes file names use \ instead of / (Windows). The makefiles pass it;
 #       if not given, it is set from the platform.
@@ -51,7 +48,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/library)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage net z80 nabu)
+foreach(part common display usb keyboard hid sound storage net z80 tms9918 nabu)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -85,13 +82,10 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/keyboard/src/*.c"
     "${LIBDIR}/hid/src/*.c"
     "${LIBDIR}/z80/src/*.c"
+    "${LIBDIR}/tms9918/src/*.c"
     "${LIBDIR}/nabu/src/*.c")
-if (CPU_DEBUGGER)
-    file(GLOB debugger_sources "${LIBDIR}/z80/debugger/*.c")
-    list(APPEND SHARED_LIB ${debugger_sources})
-else()
-    list(APPEND SHARED_LIB "${LIBDIR}/z80/debugger/debugger_font.c")
-endif()
+file(GLOB debugger_sources "${LIBDIR}/z80/debugger/*.c")
+list(APPEND SHARED_LIB ${debugger_sources})
 list(APPEND SHARED_LIB
     ${LIBDIR}/display/src/draw.c
     ${LIBDIR}/sound/src/beep.c

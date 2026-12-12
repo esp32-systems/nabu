@@ -24,9 +24,11 @@
 //      the manual and MAME, see documents/plan.md 3.1.)
 //
 //      The Z80 runs a scanline's worth of T-states (228) at a time ; a frame is 262 lines,
-//      as the TMS9918A's NTSC frame is. The chips that are not here yet (documents/plan.md,
-//      phases 3-7) are stubs in _In() and _Out() : the PSG's registers are kept, and the
-//      rest read $FF or as noted.
+//      as the TMS9918A's NTSC frame is : lines 0-191 are the picture, the frame flag is set
+//      as line 191 ends, then the bottom border, the vertical sync and the top border. Each
+//      display line is drawn when the beam has passed it. The chips that are not here yet
+//      (documents/plan.md, phases 4-7) are stubs in _In() and _Out() : the PSG's registers
+//      are kept, and the rest read $FF or as noted.
 //
 
 #include "nabu.h"
@@ -74,6 +76,8 @@ static uint8_t _In(uint16_t port) {
             return psgRegister[psgLatch & 0x0F];                                    // ports A and B : phase 4).
         case 0x91:                                                                  // Keyboard 8251 status : nothing
             return 0x00;                                                            // received (phase 5).
+        case 0xA0:case 0xA1:                                                        // TMS9918A
+            return TMSRead(port & 1);
     }
     return 0xFF;                                                                    // HCCA, VDP, option cards, nothing.
 }
@@ -86,6 +90,8 @@ static void _Out(uint16_t port,uint8_t d) {
             psgRegister[psgLatch & 0x0F] = d;break;
         case 0x41:
             psgLatch = d;break;
+        case 0xA0:case 0xA1:
+            TMSWrite(port & 1,d);break;
     }
 }
 
@@ -124,6 +130,13 @@ static void _DebugInfo(int line,char *buffer) {
             sprintf(buffer,"LEDS %c%c%c PSG MASK %02X",(control & 0x08) ? 'G' : '-',(control & 0x10) ? 'R' : '-',
                                                      (control & 0x20) ? 'Y' : '-',psgRegister[14]);
             break;
+        case 2:
+            sprintf(buffer,"VDP %02X %02X %02X %02X %02X %02X %02X %02X",TMSGetRegister(0),TMSGetRegister(1),TMSGetRegister(2),
+                        TMSGetRegister(3),TMSGetRegister(4),TMSGetRegister(5),TMSGetRegister(6),TMSGetRegister(7));
+            break;
+        case 3:
+            sprintf(buffer,"VDP ST %02X ADDR %04X",TMSGetStatus(),TMSGetAddress());
+            break;
         default:
             buffer[0] = '\0';break;
     }
@@ -149,6 +162,8 @@ bool NABUInitialise(void) {
     ram = (uint8_t *)malloc(0x10000);                                               // (Internal RAM, if there is room.)
     if (ram == NULL) return false;
     memset(ram,0,0x10000);
+    TMSInitialise();
+    NABUDisplayInitialise();
     #ifdef CPU_DEBUGGER
     DBGSetMachine(NABUPeek,_DebugInfo,_DebugReset);
     z80.ldhhBreak = true;
@@ -163,6 +178,7 @@ bool NABUInitialise(void) {
  */
 void NABUReset(void) {
     Z80Reset();
+    TMSReset();
     control = 0;
     psgLatch = 0;
     memset(psgRegister,0,sizeof(psgRegister));
@@ -177,11 +193,29 @@ void NABUReset(void) {
 static int cyclesOver = 0;                                                          // T-states run past the last line
 
 /**
+ * @brief      The display line the beam has just finished on frame line 'line', or -1.
+ *             Picture lines 0-191 are display lines 24-215 ; then 24 lines of bottom
+ *             border ; the top border is the last 24 lines of the frame.
+ */
+static int _DisplayRow(int line) {
+    if (line < TMS_ACTIVE_LINES + TMS_TOP_BORDER) return line + TMS_TOP_BORDER;
+    if (line >= NABU_LINES - TMS_TOP_BORDER) return line - (NABU_LINES - TMS_TOP_BORDER);
+    return -1;
+}
+
+/**
  * @brief      Run one frame : 262 lines of 228 T-states.
  */
 void NABURunFrame(void) {
-    uint64_t t0 = COMClockMicroseconds();
+    #ifdef CPU_DEBUGGER
+    static bool wasShowing = false;                                                 // Not over the debugger : all
+    bool showing = DBGIsShowing();                                                  // drawn again when it goes.
+    if (wasShowing && !showing) NABURedrawAll();
+    wasShowing = showing;
+    NABUSkipDrawing(showing);
+    #endif
     for (int line = 0;line < NABU_LINES;line++) {
+        uint64_t t0 = COMClockMicroseconds();
         while (cyclesOver < NABU_LINE_CYCLES) {
             int done = Z80Execute(NABU_LINE_CYCLES - cyclesOver);
             if (done == 0) break;                                                   // (The debugger : stopped.)
@@ -189,8 +223,12 @@ void NABURunFrame(void) {
         }
         cyclesOver -= NABU_LINE_CYCLES;
         if (cyclesOver < 0) cyclesOver = 0;
+        uint64_t t1 = COMClockMicroseconds();
+        if (line == TMS_ACTIVE_LINES - 1) TMSEndOfPicture();
+        int row = _DisplayRow(line);
+        if (row >= 0) NABUDisplayLine(row);
+        nabuTimeCPU += t1 - t0;nabuTimeOther += COMClockMicroseconds() - t1;
     }
-    nabuTimeCPU += COMClockMicroseconds() - t0;
 }
 
 uint32_t NABUFrameMicroseconds(void) {

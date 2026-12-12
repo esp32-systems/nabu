@@ -1,6 +1,5 @@
 include ../../environment/system.make
 APPNAME = nabu
-CPU_DEBUGGER = 1
 #
 #       The ROM is built in, as a C array made from documents/roms : the 4K RevA ROM.
 #
