@@ -27,6 +27,7 @@
 //                              \w wait half a second)
 //          -typeat <n>         at frame n (default 120 : 2 seconds)
 //          -load <file>        Quickload this .nabu file (instead of quickload.nabu)
+//          -cycle <n>          cloud.nabu.ca cycle 1-4 for segments (0 : none ; default 2)
 //
 //      The runtime's own : -debug starts in the debugger, -headless has no window.
 //
@@ -34,6 +35,7 @@
 #include "nabu.h"
 #include "z80_module.h"
 #include "control_module.h"
+#include "adaptor_module.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -55,6 +57,7 @@ static void _Options(void) {
         if (strcmp(option,"-type") == 0) typeText = value;
         if (strcmp(option,"-typeat") == 0) typeAt = atoi(value);
         if (strcmp(option,"-load") == 0) loadFile = value;
+        if (strcmp(option,"-cycle") == 0) ADPSetCycle(atoi(value));
     }
 }
 

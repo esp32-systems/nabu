@@ -14,6 +14,8 @@
 //      public address (which sends nothing) and asked its own address. It is looked at
 //      again at most every five seconds, so a PC that joins a network later is seen.
 //
+//      HTTP(S) GET is libcurl's, and the clock is the PC's.
+//
 
 #include "runtime.h"
 #include "net_module.h"
@@ -100,4 +102,62 @@ void NETDescribe(char *buffer,int size) {
     uint32_t a = address;
     if (a == 0) snprintf(buffer,size,"PC network : no address");
     else snprintf(buffer,size,"PC network %u.%u.%u.%u",(unsigned)(a >> 24),(unsigned)((a >> 16) & 0xFF),(unsigned)((a >> 8) & 0xFF),(unsigned)(a & 0xFF));
+}
+
+// *******************************************************************************************
+//
+//                                  HTTP(S) GET, with libcurl
+//
+// *******************************************************************************************
+
+#include <stdlib.h>
+#include <curl/curl.h>
+#include <time.h>
+
+typedef struct _body {
+    uint8_t *data;
+    uint32_t size;
+    bool failed;
+} BODY;
+
+static size_t _Received(char *data,size_t size,size_t count,void *user) {
+    BODY *b = (BODY *)user;
+    size_t n = size * count;
+    uint8_t *bigger = realloc(b->data,b->size + n);
+    if (bigger == NULL) { b->failed = true;return 0; }
+    memcpy(bigger + b->size,data,n);
+    b->data = bigger;b->size += n;
+    return n;
+}
+
+bool NETHttpGet(const char *url,uint8_t **data,uint32_t *size,int *status) {
+    static bool started = false;
+    if (!started) { curl_global_init(CURL_GLOBAL_DEFAULT);started = true; }
+    BODY body = { NULL,0,false };
+    *data = NULL;*size = 0;*status = 0;
+    CURL *curl = curl_easy_init();
+    if (curl == NULL) return false;
+    curl_easy_setopt(curl,CURLOPT_URL,url);
+    curl_easy_setopt(curl,CURLOPT_FOLLOWLOCATION,1L);
+    curl_easy_setopt(curl,CURLOPT_MAXREDIRS,5L);
+    curl_easy_setopt(curl,CURLOPT_TIMEOUT,30L);
+    curl_easy_setopt(curl,CURLOPT_NOSIGNAL,1L);                                     // (In a thread.)
+    curl_easy_setopt(curl,CURLOPT_WRITEFUNCTION,_Received);
+    curl_easy_setopt(curl,CURLOPT_WRITEDATA,&body);
+    CURLcode err = curl_easy_perform(curl);
+    long code = 0;
+    curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE,&code);
+    curl_easy_cleanup(curl);
+    *status = (int)code;
+    if (err != CURLE_OK || body.failed) {
+        free(body.data);
+        LOG("HTTP : %s failed (%s)",url,curl_easy_strerror(err));
+        return false;
+    }
+    *data = body.data;*size = body.size;
+    return true;
+}
+
+bool NETTimeIsSet(void) {
+    return true;
 }

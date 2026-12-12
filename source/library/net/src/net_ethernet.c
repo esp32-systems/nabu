@@ -25,6 +25,8 @@
 #include "esp_netif.h"
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_sntp.h"
+#include <time.h>
 
 #define PIN_MDC         (31)
 #define PIN_MDIO        (52)
@@ -60,6 +62,11 @@ static void _AddressEvent(void *arg,esp_event_base_t base,int32_t id,void *data)
     address = ((ip & 0xFF) << 24) | (((ip >> 8) & 0xFF) << 16) | (((ip >> 16) & 0xFF) << 8) | (ip >> 24);
     state = NET_UP;
     LOG("Ethernet : address " IPSTR,IP2STR(&event->ip_info.ip));
+    if (!esp_sntp_enabled()) {                                                      // The time, for TLS and the NABU's
+        esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);                                // clock (UTC, until there is a
+        esp_sntp_setservername(0,"pool.ntp.org");                                   // setting for the time zone).
+        esp_sntp_init();
+    }
 }
 
 /**
@@ -131,4 +138,11 @@ void NETDescribe(char *buffer,int size) {
                                     (unsigned)(a >> 24),(unsigned)((a >> 16) & 0xFF),(unsigned)((a >> 8) & 0xFF),(unsigned)(a & 0xFF));
                                 break;
     }
+}
+
+/**
+ * @brief      Has SNTP set the clock ? (Any time after 2024.)
+ */
+bool NETTimeIsSet(void) {
+    return time(NULL) > 1704067200;
 }

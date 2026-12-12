@@ -53,6 +53,7 @@ foreach(part common display usb keyboard hid sound storage net z80 tms9918 ay891
 endforeach()
 
 find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3)
+find_package(CURL REQUIRED)                                                         # HTTP(S) : the adaptor's cloud
 #
 #       The runtime, the application, and the parts of the library that are the same on both.
 #
@@ -103,7 +104,7 @@ list(APPEND SHARED_LIB
 add_library(shared STATIC ${SHARED_LIB})
 target_link_libraries(shared PRIVATE SDL3::SDL3)
 add_executable(runtime ${APP_TOP_SOURCES} ${APP_SOURCES} ${RUNTIME_SOURCES})
-target_link_libraries(runtime PRIVATE shared SDL3::SDL3 m)
+target_link_libraries(runtime PRIVATE shared SDL3::SDL3 CURL::libcurl m)
 if (WIN32)
     target_link_libraries(runtime PRIVATE ws2_32)                                   # Sockets (the network)
 endif()

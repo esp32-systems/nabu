@@ -28,8 +28,15 @@
 //                          worked out again, as MAME does.
 //          XXXXXX.nabu     the program itself, put into packets here, 991 bytes a packet.
 //
-//      Each request opens the file and reads just the packet asked for, so no segment is
-//      held in memory (the cache comes with the cloud, in phase 8).
+//      A file on the storage comes first, so a segment can be replaced or added there. Each
+//      request opens it and reads just the packet asked for.
+//
+//      Otherwise it comes from cloud.nabu.ca, the chosen cycle's "cycle N raw/XXXXXX.pak",
+//      over HTTPS. The whole segment is downloaded, once, and kept in a cache in memory
+//      (PSRAM on the board), the oldest dropped when the cache is full. Segments the cloud
+//      does not have are remembered too, so they are not asked for again. (The NABU waits
+//      for the answer to its request while a segment downloads : the adaptor has its own
+//      task, so the emulation does not.)
 //
 //      Segment 7FFFFFh is the time : 02h 02h, the day of the week (1-7, Sunday 1), 54h (the
 //      year, 1984 : the NABU's software knows no other), month, day, hour, minute, second.
@@ -50,14 +57,36 @@ uint16_t ADPCRC(const uint8_t *data,int size) {
     return crc ^ 0xFFFF;
 }
 
-/**
- * @brief      Open a segment's file.
- *
- * @param[in]  segment  The segment number
- * @param[out] isPak    true if it is a .pak, false a .nabu
- *
- * @return     The handle, or < 0 if there is none.
- */
+// *******************************************************************************************
+//
+//                  Where a segment's bytes are : a file, or memory (the cloud)
+//
+// *******************************************************************************************
+
+typedef struct _source {
+    int32_t handle;                                                                 // A file, or < 0
+    const uint8_t *data;                                                            // or memory,
+    uint32_t size;                                                                  // this long.
+    bool isPak;
+} SOURCE;
+
+static int32_t _Read(SOURCE *src,uint32_t offset,uint8_t *buffer,int32_t count) {
+    if (src->handle >= 0) {
+        if (FSSeek(src->handle,offset) < 0) return -1;
+        return FSRead(src->handle,buffer,count);
+    }
+    if (offset >= src->size) return 0;
+    if (offset + count > src->size) count = src->size - offset;
+    memcpy(buffer,src->data + offset,count);
+    return count;
+}
+
+// *******************************************************************************************
+//
+//                                  Files on the storage
+//
+// *******************************************************************************************
+
 static int32_t _Open(uint32_t segment,bool *isPak) {
     static const char *forms[4] = { "%s/%06X.pak","%s/%06x.pak","%s/%06X.nabu","%s/%06x.nabu" };
     char name[64];
@@ -69,24 +98,121 @@ static int32_t _Open(uint32_t segment,bool *isPak) {
     return -1;
 }
 
+// *******************************************************************************************
+//
+//                                  The cloud, and its cache
+//
+// *******************************************************************************************
+
+#define CACHE_ENTRIES   (128)
+#define CACHE_BYTES     (8 * 1024 * 1024)                                           // At most, in all.
+
+typedef struct _cached {
+    uint32_t segment;
+    int cycle;
+    uint8_t *data;                                                                  // NULL : the cloud has none.
+    uint32_t size;
+    uint32_t used;                                                                  // When last used (to drop the oldest)
+} CACHED;
+
+static CACHED cache[CACHE_ENTRIES];
+static int cacheCount = 0;
+static uint32_t cacheBytes = 0,useClock = 0;
+static int cycle = ADP_DEFAULT_CYCLE;
+
+void ADPSetCycle(int c) { cycle = c; }
+int ADPGetCycle(void) { return cycle; }
+
+static void _Drop(int n) {
+    cacheBytes -= cache[n].size;
+    free(cache[n].data);
+    cache[n] = cache[--cacheCount];
+}
+
+static bool _HasLetters(uint32_t segment) {                                         // A-F in its hex name ?
+    for (int i = 0;i < 6;i++) if (((segment >> (i * 4)) & 15) > 9) return true;
+    return false;
+}
+
+/**
+ * @brief      Find a segment in the cache, downloading it if it is not there.
+ *
+ * @return     Its entry (data NULL if the cloud has none), or NULL if the cloud could not be
+ *             asked (no network) : then it is asked again next time.
+ */
+static CACHED *_Cloud(uint32_t segment) {
+    if (cycle <= 0) return NULL;
+    for (int i = 0;i < cacheCount;i++) {
+        if (cache[i].segment == segment && cache[i].cycle == cycle) {
+            cache[i].used = ++useClock;
+            return &cache[i];
+        }
+    }
+    if (!NETIsUp()) return NULL;
+    uint8_t *data = NULL;
+    uint32_t size = 0;
+    int status = 0;
+    char url[96];
+    for (int form = 0;form < 2 && data == NULL;form++) {                            // Upper case hex, then lower.
+        snprintf(url,sizeof(url),form == 0 ? "https://cloud.nabu.ca/cycle%%20%d%%20raw/%06X.pak"
+                                           : "https://cloud.nabu.ca/cycle%%20%d%%20raw/%06x.pak",cycle,(unsigned)segment);
+        if (form == 1 && !_HasLetters(segment)) break;                              // (The same name again.)
+        uint32_t start = COMClock();
+        if (!NETHttpGet(url,&data,&size,&status)) return NULL;
+        if (status != 200 || size < 18) {
+            free(data);data = NULL;
+        } else {
+            LOG("Adaptor : %06X from cycle %d, %u bytes in %ums",(unsigned)segment,cycle,(unsigned)size,
+                                                                    (unsigned)(COMClock() - start));
+        }
+    }
+    if (data == NULL) LOG("Adaptor : cycle %d has no %06X (%d)",cycle,(unsigned)segment,status);
+    while (cacheCount > 0 && (cacheCount == CACHE_ENTRIES || cacheBytes + size > CACHE_BYTES)) {
+        int oldest = 0;
+        for (int i = 1;i < cacheCount;i++) if (cache[i].used < cache[oldest].used) oldest = i;
+        _Drop(oldest);
+    }
+    CACHED *c = &cache[cacheCount++];
+    c->segment = segment;c->cycle = cycle;c->data = data;c->size = (data == NULL) ? 0 : size;
+    c->used = ++useClock;
+    cacheBytes += c->size;
+    return c;
+}
+
+// *******************************************************************************************
+//
+//                                      Segments
+//
+// *******************************************************************************************
+
+/**
+ * @brief      Find a segment : a file, or the cloud.
+ *
+ * @return     false if there is none.
+ */
+static bool _Find(uint32_t segment,SOURCE *src) {
+    src->handle = _Open(segment,&src->isPak);
+    if (src->handle >= 0) return true;
+    CACHED *c = _Cloud(segment);
+    if (c == NULL || c->data == NULL) return false;
+    src->data = c->data;src->size = c->size;src->isPak = true;
+    return true;
+}
+
+static void _Close(SOURCE *src) {
+    if (src->handle >= 0) FSClose(src->handle);
+}
+
 bool ADPSegmentExists(uint32_t segment) {
-    bool isPak;
+    SOURCE src;
     if (segment == ADP_TIME_SEGMENT) return true;
-    int32_t h = _Open(segment,&isPak);
-    if (h < 0) return false;
-    FSClose(h);
+    if (!_Find(segment,&src)) return false;
+    _Close(&src);
     return true;
 }
 
 /**
  * @brief      Make a packet from part of a program (.nabu, or the time).
- *
- * @param[in]  segment  The segment number
- * @param[in]  packet   The packet number
- * @param[in]  data     This packet's data
- * @param[in]  size     How much (0-991)
- * @param[in]  last     It is the last packet
- * @param[out] p        The packet
  */
 static void _MakePacket(uint32_t segment,int packet,const uint8_t *data,int size,bool last,ADPPACKET *p) {
     uint8_t *h = p->data;
@@ -104,9 +230,6 @@ static void _MakePacket(uint32_t segment,int packet,const uint8_t *data,int size
     p->size = 18 + size;
 }
 
-/**
- * @brief      The time segment.
- */
 static void _TimePacket(ADPPACKET *p) {
     time_t now = time(NULL);
     struct tm *t = localtime(&now);
@@ -128,18 +251,18 @@ bool ADPGetPacket(uint32_t segment,int packet,ADPPACKET *p) {
         if (packet != 0) return false;
         _TimePacket(p);return true;
     }
-    bool isPak,ok = false;
-    int32_t h = _Open(segment,&isPak);
-    if (h < 0) return false;
-    if (isPak) {                                                                    // Walk the length words to it.
+    SOURCE src;
+    bool ok = false;
+    if (!_Find(segment,&src)) return false;
+    if (src.isPak) {                                                                // Walk the length words to it.
         uint32_t position = 0;
         for (int n = 0;n <= packet;n++) {
             uint8_t length[2];
-            if (FSSeek(h,position) < 0 || FSRead(h,length,2) != 2) break;
+            if (_Read(&src,position,length,2) != 2) break;
             int size = length[0] | (length[1] << 8);
             if (size < 18 || size > ADP_PACKET_MAX) break;
             if (n == packet) {
-                if (FSRead(h,p->data,size) == size) {
+                if (_Read(&src,position + 2,p->data,size) == size) {
                     uint16_t crc = ADPCRC(p->data,size - 2);
                     p->data[size - 2] = crc >> 8;p->data[size - 1] = crc & 0xFF;
                     p->size = size;ok = true;
@@ -150,17 +273,13 @@ bool ADPGetPacket(uint32_t segment,int packet,ADPPACKET *p) {
         }
     } else {                                                                        // .nabu : 991 bytes a packet.
         uint8_t data[991 + 1];
-        uint32_t offset = (uint32_t)packet * 991;
-        if (FSSeek(h,offset) >= 0) {
-            int32_t got = FSRead(h,data,992);                                       // (One more : is there more ?)
-            if (got > 0 || (got == 0 && packet == 0)) {
-                if (got < 0) got = 0;
-                int size = got > 991 ? 991 : got;
-                _MakePacket(segment,packet,data,size,got <= 991,p);
-                ok = true;
-            }
+        int32_t got = _Read(&src,(uint32_t)packet * 991,data,992);                  // (One more : is there more ?)
+        if (got > 0) {
+            int size = got > 991 ? 991 : got;
+            _MakePacket(segment,packet,data,size,got <= 991,p);
+            ok = true;
         }
     }
-    FSClose(h);
+    _Close(&src);
     return ok;
 }

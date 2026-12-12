@@ -4,3 +4,4 @@
                       \w wait half a second)
   -typeat <n>         at frame n (default 120 : 2 seconds)
   -load <file>        Quickload this .nabu file (instead of quickload.nabu)
+  -cycle <n>          cloud.nabu.ca cycle 1-4 for segments (0 : none ; default 2)

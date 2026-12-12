@@ -34,3 +34,10 @@ APIX NETSTATE NETGetState(void);
 APIX bool NETIsUp(void);                                                            // Has an address.
 APIX uint32_t NETGetAddress(void);                                                  // IPv4 address, a.b.c.d as $aabbccdd, or 0.
 APIX void NETDescribe(char *buffer,int size);                                       // One line : e.g. "Ethernet 192.168.1.20"
+//
+//      HTTP(S) GET : the whole body, following redirects. On success *data is a buffer from
+//      malloc (in PSRAM on the board) that the caller frees, and *status the HTTP status
+//      (200 ...). False if there was no answer at all. Waits : call it from a task.
+//
+APIX bool NETHttpGet(const char *url,uint8_t **data,uint32_t *size,int *status);
+APIX bool NETTimeIsSet(void);                                                       // The clock is right (SNTP).
