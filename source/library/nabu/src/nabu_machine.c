@@ -27,7 +27,7 @@
 //      as the TMS9918A's NTSC frame is : lines 0-191 are the picture, the frame flag is set
 //      as line 191 ends, then the bottom border, the vertical sync and the top border. Each
 //      display line is drawn when the beam has passed it. The chips that are not here yet
-//      (documents/plan.md, phases 5-7) are stubs in _In() and _Out() : they read $FF, or as
+//      (documents/plan.md, phase 7 : the HCCA) are stubs in _In() and _Out() : they read $FF, or as
 //      noted.
 //
 //      Interrupts (NABU Technical Manual) : eight lines, each enabled by a bit of the PSG's
@@ -89,7 +89,7 @@ static void _SetControl(uint8_t d) {
  * @brief      Work out the interrupt status (port B), and the Z80's INT line and vector.
  */
 static void _UpdateIRQ(void) {
-    uint8_t lines = (intLines & ~0x10) | (TMSInterrupt() ? 0x10 : 0);
+    uint8_t lines = (intLines & ~0x30) | (TMSInterrupt() ? 0x10 : 0) | (NABUKeyboardReady() ? 0x20 : 0);
     uint8_t wanted = lines & AYGetRegister(14);
     portB &= 0xF0;
     if (wanted != 0) {
@@ -108,8 +108,13 @@ static uint8_t _In(uint16_t port) {
             return AYRead();                                                        // written.
         case 0x41:
             return 0xFF;
-        case 0x91:                                                                  // Keyboard 8251 status : nothing
-            return 0x00;                                                            // received (phase 5).
+        case 0x90: {                                                                // Keyboard 8251A : data (the
+            uint8_t b = NABUKeyboardRead(0);                                        // interrupt goes),
+            _UpdateIRQ();
+            return b;
+        }
+        case 0x91:                                                                  // and status.
+            return NABUKeyboardRead(1);
         case 0xA0:                                                                  // TMS9918A
             return TMSRead(0);
         case 0xA1: {                                                                // (Reading the status clears
@@ -161,25 +166,16 @@ uint8_t NABUPeek(uint16_t address) {
 
 #ifdef CPU_DEBUGGER
 /**
- * @brief      The machine's lines on the debugger's screen.
+ * @brief      The machine's lines on the debugger's screen. (The LEDs are on the NABU's
+ *             screen, and the VDP's registers can be seen in its picture.)
  */
-static void _DebugInfo(int line,char *buffer) {
+static void _DebugInfo(int line,char *buffer) {                                     // (Two lines of 17 characters.)
     switch (line) {
-        case 0:
-            sprintf(buffer,"CTRL %02X ROM %s",control,(control & 1) ? "OFF" : "ON");break;
-        case 1:
-            sprintf(buffer,"LEDS %c%c%c PSG MASK %02X",(control & 0x08) ? 'G' : '-',(control & 0x10) ? 'R' : '-',
-                                                     (control & 0x20) ? 'Y' : '-',AYGetRegister(14));
+        case 0:                                                                     // Control port, interrupt mask
+            sprintf(buffer,"CTL%02X MSK%02X ST%02X",control,AYGetRegister(14),portB);   // (port A), status (port B).
             break;
-        case 2:
-            sprintf(buffer,"VDP %02X %02X %02X %02X %02X %02X %02X %02X",TMSGetRegister(0),TMSGetRegister(1),TMSGetRegister(2),
-                        TMSGetRegister(3),TMSGetRegister(4),TMSGetRegister(5),TMSGetRegister(6),TMSGetRegister(7));
-            break;
-        case 3:
-            sprintf(buffer,"VDP ST %02X ADDR %04X",TMSGetStatus(),TMSGetAddress());
-            break;
-        case 4:
-            sprintf(buffer,"INT LINES %02X STATUS %02X",intLines | (TMSInterrupt() ? 0x10 : 0),portB);
+        case 1:                                                                     // VDP status, the last byte the
+            sprintf(buffer,"VDP%02X KEY%02X",TMSGetStatus(),NABUKeyboardLast());    // keyboard sent.
             break;
         default:
             buffer[0] = '\0';break;
@@ -226,6 +222,7 @@ void NABUReset(void) {
     Z80Reset();
     TMSReset();
     AYReset();
+    NABUKeyboardReset();
     control = 0;
     intLines = 0x40;                                                                // The HCCA's transmitter is empty.
     portB = 0;
@@ -261,6 +258,9 @@ void NABURunFrame(void) {
     if (wasShowing && !showing) NABURedrawAll();
     wasShowing = showing;
     NABUSkipDrawing(showing);
+    NABUKeyboardFrame(!showing);
+    #else
+    NABUKeyboardFrame(true);
     #endif
     for (int line = 0;line < NABU_LINES;line++) {
         uint64_t t0 = COMClockMicroseconds();
@@ -273,7 +273,10 @@ void NABURunFrame(void) {
         if (cyclesOver < 0) cyclesOver = 0;
         uint64_t t1 = COMClockMicroseconds();
         AYRun(NABU_LINE_CYCLES / 2);                                                // (The PSG's clock is the Z80's / 2.)
-        if (line == TMS_ACTIVE_LINES - 1) { TMSEndOfPicture();_UpdateIRQ(); }
+        if (line == TMS_ACTIVE_LINES - 1) TMSEndOfPicture();
+        bool wasReady = NABUKeyboardReady();
+        NABUKeyboardLine();
+        if (line == TMS_ACTIVE_LINES - 1 || wasReady != NABUKeyboardReady()) _UpdateIRQ();
         int row = _DisplayRow(line);
         if (row >= 0) NABUDisplayLine(row);
         nabuTimeCPU += t1 - t0;nabuTimeOther += COMClockMicroseconds() - t1;

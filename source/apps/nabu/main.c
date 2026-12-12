@@ -16,6 +16,8 @@
 //
 //          -frames <n>         Stop after n frames (a 60th of a second each)
 //          -screenshot <file>  With -frames : save the display (.bmp) first
+//          -type <text>        Type text on the NABU keyboard (\r is GO)
+//          -typeat <n>         at frame n (default 120 : 2 seconds)
 //
 //      The runtime's own : -debug starts in the debugger, -headless has no window.
 //
@@ -27,6 +29,8 @@
 
 static const char *screenshot = NULL;
 static int framesOption = 0;
+static const char *typeText = NULL;
+static int typeAt = 120;
 
 /**
  * @brief      Read the command line (the runtime's ; the board has none).
@@ -37,6 +41,8 @@ static void _Options(void) {
         if (value == NULL) continue;
         if (strcmp(option,"-screenshot") == 0) screenshot = value;
         if (strcmp(option,"-frames") == 0) framesOption = atoi(value);
+        if (strcmp(option,"-type") == 0) typeText = value;
+        if (strcmp(option,"-typeat") == 0) typeAt = atoi(value);
     }
 }
 
@@ -99,6 +105,7 @@ int MAINPROGRAM(void) {
             busy += COMClockMicroseconds() - now;
             totalFrames++;
             if (totalFrames % 30 == 0) _LogNetwork();
+            if (typeText != NULL && (int)totalFrames == typeAt) NABUKeyboardType(typeText);
             if (framesOption > 0 && (int)totalFrames >= framesOption) {
                 if (screenshot != NULL) _Screenshot(screenshot);
                 #ifdef RUNTIME

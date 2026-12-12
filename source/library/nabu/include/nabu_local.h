@@ -19,3 +19,9 @@ void NABUDisplayInitialise(void);                                               
 void NABUDisplayLine(int row);
 void NABURedrawAll(void);
 void NABUSkipDrawing(bool skip);
+void NABUKeyboardReset(void);                                                       // The keyboard (nabu_keyboard.c)
+void NABUKeyboardFrame(bool active);
+void NABUKeyboardLine(void);
+bool NABUKeyboardReady(void);
+uint8_t NABUKeyboardLast(void);
+uint8_t NABUKeyboardRead(int port);
