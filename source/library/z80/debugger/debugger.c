@@ -10,11 +10,11 @@
 // *******************************************************************************************
 //
 //      Running, the Z80 runs at full speed, with the breakpoint and the step over address
-//      in z80.breakAddress[] : it stops before running either. F10 is checked between
+//      in z80.breakAddress[] : it stops before running either. F6 is checked between
 //      calls of Z80Execute() (a scanline's worth). Stopped, Z80Execute() waits here
 //      (keeping the display, USB and keys going) until it is told to step or run.
 //
-//          F10         Stop (running), and show the debugger
+//          F6          Stop (running), and show the debugger (DBG_STOP_KEY)
 //          F5          Run
 //          F7          Step one instruction
 //          F8          Step over a CALL, RST, DJNZ or repeating block instruction
@@ -95,7 +95,7 @@ static void _Stop(void) {
     dbg.codeAddress = z80.pc;
     DBGPlatformSound(false);
     dbg.showing = true;
-    for (int i = 0;i < 256;i++) wasDown[i] = KBDIsUSBKeyDown(i);                    // (F10 is down.)
+    for (int i = 0;i < 256;i++) wasDown[i] = KBDIsUSBKeyDown(i);                    // (The stop key is down.)
     _Redraw();
 }
 
@@ -165,7 +165,7 @@ static void _Keys(void) {
     #define PRESSED(k)  (keys[k] && !wasDown[k])
     bool changed = false;
     if (dbg.running) {
-        if (PRESSED(KEY_F10)) _Stop();
+        if (PRESSED(DBG_STOP_KEY)) _Stop();
     } else {
         if (PRESSED(KEY_F1)) resetRequest = true;
         for (int i = 0;i < 16;i++) {                                                // Hex digits into the code address,

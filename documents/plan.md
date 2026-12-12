@@ -88,7 +88,7 @@ The keyboard sends single bytes at 6,992 baud (the MAME HLE uses 9,600; the timi
 | Enter | GO |
 | Backspace | DEL |
 
-F10 and F12 stay for the debugger and the menu, as in the siblings. Gamepad 1 is joystick 1 and gamepad 2 is joystick 2, using the existing HID gamepad code. A keyboard alternative for joystick 1 is an option, but it is off by default, because the arrow keys are real NABU keys.
+F6 is the debugger (chosen on 12th December 2026, instead of the siblings' F10) and F12 will be the menu. Every key is listed in `documents/keyboard.md`. Gamepad 1 is joystick 1 and gamepad 2 is joystick 2, using the existing HID gamepad code. A keyboard alternative for joystick 1 is an option, but it is off by default, because the arrow keys are real NABU keys.
 
 ### 3.4 The HCCA and the network adaptor protocol
 
@@ -216,7 +216,7 @@ Each phase ends with something that can be seen working, on the PC first and the
 8. **Cloud segments.** HTTPS fetches of `cycle N raw/XXXXXX.pak`, the PSRAM cache, SNTP, cycle selection. Test : power on with no PC, choose cycle 2, and the 1984 NABU network comes up from the internet.
 9. **Investigate the Internet Adapter (5.3).** Run the real Internet Adapter with MAME, log its HCCA bytes and its HTTP(S) traffic, and write down the results in `documents/adaptor.md`. Add the external-adaptor test option (5.2) here.
 10. **RetroNET.** In order : the file store (local, then `http(s)://`), the TCP client, adaptor control (version, time, then channels and news), printer. Test : programs from the NABU homebrew catalogue that use files and TCP behave as they do with the real Internet Adapter (compared through the HCCA log).
-11. **Menu, debugger, settings.** F12 menu : the segment source and cycle, channel prompt, quickload a file, reset, CPU speed, the network status. F10 debugger : from enterprise-plus, always built in (the NABU has no function keys, so F10 is free), with the NABU's ports and memory map added, and the LD H,H break (phase 2) able to be turned off. Settings are saved to the SD card.
+11. **Menu, debugger, settings.** F12 menu : the segment source and cycle, channel prompt, quickload a file, reset, CPU speed, the network status. F6 debugger : from enterprise-plus, always built in, with the NABU's ports and memory map added, and the LD H,H break (phase 2) able to be turned off. Settings are saved to the SD card.
 12. **Documents.** `gettingstarted.md`, `limits.md`, `sources.md`, `adaptor.md`, `library/*.md` (one page per part), in the siblings' style.
 13. **Later / optional.** The 8K ROMs. The RetroNET TCP server, plugins and NHACP. A faster-than-real HCCA option (only if the ROM and the loaders cope).
 
