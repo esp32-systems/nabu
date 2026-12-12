@@ -127,11 +127,16 @@ void NABUKeyboardFrame(bool active) {
 }
 
 /**
- * @brief      Type text, as if from the keyboard (tests : main.c's -type). "\r" is GO.
+ * @brief      Type text, as if from the keyboard (tests : main.c's -type). "\r" is GO,
+ *             "\xNN" any byte.
  */
 void NABUKeyboardType(const char *text) {
     while (*text != '\0') {
         if (text[0] == '\\' && text[1] == 'r') { _Send(0x0D);text += 2; }
+        else if (text[0] == '\\' && text[1] == 'x' && isxdigit(text[2]) && isxdigit(text[3])) {
+            char hex[3] = { text[2],text[3],'\0' };                               // \xNN : any byte (E2 : up
+            _Send((uint8_t)strtol(hex,NULL,16));text += 4;                          // pressed, F2 released ...)
+        }
         else _Send((uint8_t)*text++);
     }
 }

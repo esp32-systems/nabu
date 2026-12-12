@@ -12,12 +12,18 @@
 //      Runs the NABU in real time, a frame (a 60th of a second) at a time. F10 is the
 //      debugger. Changes in the network's state are logged (the menu will show them).
 //
+//      Quickload : if the storage (the SD card, or the PC's storage directory) has a file
+//      quickload.nabu, it is loaded and run instead of the ROM's start. (Until the menu, in
+//      phase 11, can choose one ; it is also a fast start.)
+//
 //      In the runtime, these options can be given too (as make run ARGS="...") :
 //
 //          -frames <n>         Stop after n frames (a 60th of a second each)
 //          -screenshot <file>  With -frames : save the display (.bmp) first
-//          -type <text>        Type text on the NABU keyboard (\r is GO)
+//          -type <text>        Type text on the NABU keyboard (\r is GO, \xNN any byte,
+//                              \w wait half a second)
 //          -typeat <n>         at frame n (default 120 : 2 seconds)
+//          -load <file>        Quickload this .nabu file (instead of quickload.nabu)
 //
 //      The runtime's own : -debug starts in the debugger, -headless has no window.
 //
@@ -31,6 +37,7 @@ static const char *screenshot = NULL;
 static int framesOption = 0;
 static const char *typeText = NULL;
 static int typeAt = 120;
+static const char *loadFile = NULL;
 
 /**
  * @brief      Read the command line (the runtime's ; the board has none).
@@ -43,7 +50,43 @@ static void _Options(void) {
         if (strcmp(option,"-frames") == 0) framesOption = atoi(value);
         if (strcmp(option,"-type") == 0) typeText = value;
         if (strcmp(option,"-typeat") == 0) typeAt = atoi(value);
+        if (strcmp(option,"-load") == 0) loadFile = value;
     }
+}
+
+/**
+ * @brief      Type the next part of -type's text : up to a \w, which waits half a second.
+ */
+static void _TypeNext(void) {
+    char part[128];
+    const char *wait = strstr(typeText,"\\w");
+    size_t n = (wait == NULL) ? strlen(typeText) : (size_t)(wait - typeText);
+    if (n >= sizeof(part)) n = sizeof(part) - 1;
+    memcpy(part,typeText,n);part[n] = '\0';
+    NABUKeyboardType(part);
+    typeText = (wait == NULL) ? NULL : wait + 2;
+    typeAt += 30;
+}
+
+/**
+ * @brief      Quickload a .nabu file from the storage.
+ *
+ * @param[in]  name     Its name
+ * @param[in]  needed   Say so if it is not there (it is needed : not just looked for).
+ */
+static void _Quickload(const char *name,bool needed) {
+    int32_t h = FSOpen((char *)name);
+    if (h < 0) {
+        if (needed) LOG("Quickload : cannot open %s",name);
+        return;
+    }
+    const uint32_t most = 0x10000;                                                  // (NABUQuickload checks the size.)
+    uint8_t *data = malloc(most);
+    int32_t size = (data == NULL) ? -1 : FSRead(h,data,most);
+    FSClose(h);
+    if (size > 0 && NABUQuickload(data,(uint32_t)size)) LOG("Quickload : %s, %d bytes",name,(int)size);
+    else LOG("Quickload : %s cannot be loaded (%d bytes)",name,(int)size);
+    free(data);
 }
 
 /**
@@ -92,6 +135,8 @@ int MAINPROGRAM(void) {
         while (COMAppRunning()) COMUpdate();
         return 1;
     }
+    if (loadFile != NULL) _Quickload(loadFile,true);
+    else _Quickload("quickload.nabu",false);
     LOG("NABU running : F10 the debugger");
     uint64_t next = COMClockMicroseconds(),busy = 0,emulated = 0;
     uint32_t frames = 0,totalFrames = 0;
@@ -105,7 +150,7 @@ int MAINPROGRAM(void) {
             busy += COMClockMicroseconds() - now;
             totalFrames++;
             if (totalFrames % 30 == 0) _LogNetwork();
-            if (typeText != NULL && (int)totalFrames == typeAt) NABUKeyboardType(typeText);
+            if (typeText != NULL && (int)totalFrames == typeAt) _TypeNext();
             if (framesOption > 0 && (int)totalFrames >= framesOption) {
                 if (screenshot != NULL) _Screenshot(screenshot);
                 #ifdef RUNTIME

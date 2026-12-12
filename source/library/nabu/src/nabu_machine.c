@@ -54,6 +54,9 @@
 #endif
 
 static uint8_t *ram = NULL;                                                         // 64K
+#define QUICKLOAD_ADDRESS   (0x140D)                                                    // Where .nabu files go,
+#define QUICKLOAD_START     (0x1410)                                                    // and where they start.
+
 static uint8_t control;                                                             // Port $00
 static uint8_t intLines;                                                            // Interrupt lines (bit 7 = priority 0)
 static uint8_t portB;                                                               // The status the PSG's port B reads
@@ -281,6 +284,30 @@ void NABURunFrame(void) {
         if (row >= 0) NABUDisplayLine(row);
         nabuTimeCPU += t1 - t0;nabuTimeOther += COMClockMicroseconds() - t1;
     }
+}
+
+/**
+ * @brief      Quickload : a .nabu file (a segment, as the ROM would load it) straight into
+ *             RAM, things left as the ROM leaves them once it has loaded segment 000001.
+ *             (As MAME's nabupc quickload : the file at 140Dh, the ROM off, the end of RAM
+ *             marked A5h 5Ah, the 8251A and PSG set up, interrupts off in IM 2, SP = FFEEh,
+ *             and the start at 1410h, as the first 3 bytes are a header.)
+ *
+ * @param[in]  data  The file
+ * @param[in]  size  Its size
+ *
+ * @return     false if it does not fit (and nothing is changed).
+ */
+bool NABUQuickload(const uint8_t *data,uint32_t size) {
+    if (size <= QUICKLOAD_START - QUICKLOAD_ADDRESS || size > 0xFFFE - QUICKLOAD_ADDRESS) return false;
+    NABUReset();
+    memcpy(ram + QUICKLOAD_ADDRESS,data,size);
+    ram[0xFFFE] = 0xA5;ram[0xFFFF] = 0x5A;                                          // The ROM's "loaded" mark.
+    _SetControl(0x03);                                                              // ROM off, video on, LEDs off.
+    AYSelect(7);AYWrite(0x7F);                                                      // Tone and noise off, port A out.
+    z80.iff1 = z80.iff2 = false;z80.im = 2;
+    z80.sp.w = 0xFFEE;z80.pc = QUICKLOAD_START;
+    return true;
 }
 
 uint32_t NABUFrameMicroseconds(void) {

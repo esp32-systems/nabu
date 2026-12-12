@@ -1,4 +1,6 @@
   -frames <n>         Stop after n frames (a 60th of a second each)
   -screenshot <file>  With -frames : save the display (.bmp) first
-  -type <text>        Type text on the NABU keyboard (\r is GO)
+  -type <text>        Type text on the NABU keyboard (\r is GO, \xNN any byte,
+                      \w wait half a second)
   -typeat <n>         at frame n (default 120 : 2 seconds)
+  -load <file>        Quickload this .nabu file (instead of quickload.nabu)
