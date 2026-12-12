@@ -4,7 +4,7 @@ Phase 9 of `plan.md` : find out what a real Internet Adapter does beyond the boo
 
 ## How this was found out
 
-- **The current Internet Adapter** (DJ Sures, version 2026.12.07.00, `https://cloud.nabu.ca/linux-x64.zip`). It is closed source : the GitHub repository `DJSures/NABU-Internet-Adapter` holds only a README. The web addresses inside the program were read from its strings. It was **not run** here, so its replies have not been seen.
+- **The current Internet Adapter** (DJ Sures, version 2026.12.07.00, `https://cloud.nabu.ca/linux-x64.zip`). It is closed source : the GitHub repository `DJSures/NABU-Internet-Adapter` holds only a README. The web addresses inside the program were read from its strings. It was then run once, for 10 seconds, with no display (`-n`) and a new configuration file (`-c`). It made `NABU Internet Adapter/Cache`, `Local Source` and `Store` folders, and at once downloaded `HomeBrew/titles/filesV3.json`, `Version.txt`, `News.json` and `CPM/allYourCPM.zip` into the cache, which confirms those addresses. It wrote no configuration file, so it is not known whether it was listening for TCP. Its replies to a NABU have not been seen.
 - **The nabunetwork.com adaptor** (v2.0, May 2023, open source, `https://www.nabunetwork.com/download-manager.php?id=67`, the `nabunetwork/Adaptor` project). It is an earlier, separate adaptor : the boot protocol, RetroNET's file store, NHACP and a "headless" menu.
 - **The live files** on cloud.nabu.ca and nabu.ca, fetched on 12th December 2026.
 - **The RetroNET Protocol Definition** (DJ Sures, cloud.nabu.ca/docs), already in `plan.md` 3.4.
@@ -97,4 +97,4 @@ The nabunetwork.com adaptor had its own, simpler headless protocol : 20h (count 
 
 `-adaptor host:port` (PC only) sends the HCCA's bytes to an external adaptor instead, and `-hccalog <file>` logs every byte both ways. A small test adaptor (the boot protocol and stored `.pak` files) was run over TCP. The ROM's boot through it and through the built-in adaptor gave the same 55,387 bytes. The only difference was the seconds in the time segment, as the two runs were at different times.
 
-Still to do : run the real Internet Adapter (configured for TCP) in the same way. That will show its replies to BAh and the other RetroNET commands byte for byte. Running it was not allowed in this session, so phase 10 works from the RetroNET document and checks against this when it can be run.
+Still to do : run the real Internet Adapter, set up for TCP (its settings are made in its own display, then saved to the configuration file), with this emulator's `-adaptor 127.0.0.1:<port>` and `-hccalog`. That will show its replies to BAh and the other RetroNET commands byte for byte. Until then, phase 10 works from the RetroNET document.
