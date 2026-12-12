@@ -127,6 +127,20 @@ void NABUKeyboardFrame(bool active) {
 }
 
 /**
+ * @brief      Send bytes, as if from the keyboard (the control link's TYPE).
+ */
+void NABUKeyboardSend(const uint8_t *bytes,int count) {
+    while (count-- > 0) _Send(*bytes++);
+}
+
+/**
+ * @brief      Are there bytes still to send ?
+ */
+bool NABUKeyboardBusy(void) {
+    return queueHead != queueTail || receivedReady;
+}
+
+/**
  * @brief      Type text, as if from the keyboard (tests : main.c's -type). "\r" is GO,
  *             "\xNN" any byte.
  */

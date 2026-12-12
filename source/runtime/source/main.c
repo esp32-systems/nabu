@@ -91,6 +91,7 @@ static void _Help(void) {
     printf("  -storage <dir>   the directory used as the storage (the board's SD card) :\n");
     printf("                   the current directory if not given\n");
     printf("  -headless        no window or sound\n");
+    printf("  -control         the serial link (scripts/control.py) on TCP port 6565\n");
     #ifdef CPU_DEBUGGER
     printf("  -debug           start in the CPU debugger\n");
     #endif
@@ -107,6 +108,10 @@ int main(int argc,char *argv[]) {
         if (strcmp(argv[i],"--help") == 0 || strcmp(argv[i],"-help") == 0 ||        // --help : how to run it
             strcmp(argv[i],"-h") == 0) { _Help();return 0; }
         if (strcmp(argv[i],"-storage") == 0 && i+1 < argc) storageDirectory = argv[i+1]; // -storage <dir> : the SD card
+        if (strcmp(argv[i],"-control") == 0 && !SERListen(6565)) {                  // -control : the serial link on TCP
+            printf("Can't listen on port 6565.\n");
+            return 1;
+        }
         if (strcmp(argv[i],"-headless") == 0) headless = true;                      // -headless : no window or sound
         if (strcmp(argv[i],"-debug") == 0) debug = true;                            // -debug : start in the CPU debugger
     }

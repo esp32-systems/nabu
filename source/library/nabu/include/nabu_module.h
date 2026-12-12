@@ -30,9 +30,12 @@ void NABUReset(void);                                                           
 void NABURunFrame(void);                                                            // Run one frame (a 60th of a second).
 uint32_t NABUFrameMicroseconds(void);                                               // How long a frame is.
 uint8_t NABUGetLEDs(void);                                                          // Which LEDs are lit.
+void NABUPoke(uint16_t address,uint8_t data);                                       // Write memory (RAM).
 uint8_t NABUPeek(uint16_t address);                                                 // Memory as the Z80 sees it.
 uint8_t NABUGetControl(void);                                                       // The control register (port $00).
 bool NABUQuickload(const uint8_t *data,uint32_t size);                              // A .nabu file into RAM, and run it.
+void NABUKeyboardSend(const uint8_t *bytes,int count);                              // Bytes from the keyboard.
+bool NABUKeyboardBusy(void);                                                        // Some not yet sent.
 void NABUKeyboardType(const char *text);                                            // Type text (\r : GO, \xNN a byte)
 
 extern uint64_t nabuTimeCPU,nabuTimeOther;                                          // Microseconds spent (for the log).

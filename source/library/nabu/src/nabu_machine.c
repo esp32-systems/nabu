@@ -183,6 +183,10 @@ uint8_t NABUPeek(uint16_t address) {
     return _Read(address);
 }
 
+void NABUPoke(uint16_t address,uint8_t data) {
+    _Write(address,data);
+}
+
 #ifdef CPU_DEBUGGER
 /**
  * @brief      The machine's lines on the debugger's screen. (The LEDs are on the NABU's

@@ -16,6 +16,9 @@
 //      quickload.nabu, it is loaded and run instead of the ROM's start. (Until the menu, in
 //      phase 11, can choose one ; it is also a fast start.)
 //
+//      The control link (library/control, source/scripts/control.py) works between frames :
+//      files on the storage, typing, memory, reset.
+//
 //      In the runtime, these options can be given too (as make run ARGS="...") :
 //
 //          -frames <n>         Stop after n frames (a 60th of a second each)
@@ -30,6 +33,7 @@
 
 #include "nabu.h"
 #include "z80_module.h"
+#include "control_module.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -141,8 +145,10 @@ int MAINPROGRAM(void) {
     uint64_t next = COMClockMicroseconds(),busy = 0,emulated = 0;
     uint32_t frames = 0,totalFrames = 0;
     while (COMAppRunning()) {
+        CTLUpdate();                                                                // Commands from the PC
         uint64_t now = COMClockMicroseconds();
-        if (now >= next) {
+        if (CTLIsPaused()) next = now;                                              // (Paused : no catching up after.)
+        else if (now >= next) {
             if (now - next > 200000) next = now;                                    // Too far behind : catch up.
             NABURunFrame();
             next += NABUFrameMicroseconds();
