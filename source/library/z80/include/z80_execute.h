@@ -33,6 +33,17 @@
 #define FZ  0x40
 #define FS  0x80
 
+//
+//      LD H,H ($64) is the debug break : with the debugger built in, and z80.ldhhBreak on, it
+//      stops in the debugger, with PC on the next instruction. Otherwise (and on a real Z80)
+//      it does nothing.
+//
+#ifdef CPU_DEBUGGER
+#define LDHH_BREAK()    { if (z80.ldhhBreak) z80.breakHit = true; }
+#else
+#define LDHH_BREAK()    {}
+#endif
+
 extern const uint8_t z80SZ[256];                                                    // S, Z, X and Y for a result
 extern const uint8_t z80SZP[256];                                                   // and parity
 
@@ -377,6 +388,9 @@ int Z80ExecuteInstructions(int cyclesWanted) {
                 break;
             }
         }
+        #ifdef CPU_DEBUGGER
+        if (z80.breakHit) break;                                                    // (LD H,H : after it.)
+        #endif
     }
     z80.totalCycles += cycles;
     return cycles;

@@ -111,6 +111,8 @@ class Generator(object):
             if z == 6:
                 return ("%s%s = READ(ea);" % (self.address(),self.reg(y,True)),7 + (8 if ix else 0))
             if ix and y not in [4,5] and z not in [4,5]: return None
+            if op == 0x64 and not ix:                                               # LD H,H : the debug break
+                return ("LDHH_BREAK();",4)                                          # (see z80_execute.h).
             return ("%s = %s;" % (self.reg(y),self.reg(z)),4)
         if x == 2:
             if z == 6:

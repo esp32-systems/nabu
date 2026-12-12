@@ -19,3 +19,4 @@
 #include "sound_module.h"                                                           // Sound output
 #include "storage_module.h"                                                         // Files : SD card or USB key
 #include "net_module.h"                                                             // The network
+#include "nabu_module.h"                                                            // The NABU itself

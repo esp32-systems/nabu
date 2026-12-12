@@ -101,7 +101,7 @@ case 0x60: H = B; cycles += 4;break;
 case 0x61: H = C; cycles += 4;break;
 case 0x62: H = D; cycles += 4;break;
 case 0x63: H = E; cycles += 4;break;
-case 0x64: H = H; cycles += 4;break;
+case 0x64: LDHH_BREAK(); cycles += 4;break;
 case 0x65: H = L; cycles += 4;break;
 case 0x66: ea = HL;H = READ(ea); cycles += 7;break;
 case 0x67: H = A; cycles += 4;break;

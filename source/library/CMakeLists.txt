@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage net z80)
+set(LIBRARY_PARTS common display usb keyboard hid sound storage net z80 nabu)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)

@@ -2,26 +2,30 @@
 // *******************************************************************************************
 //
 //      Name :      main.c
-//      Purpose :   The NABU PC (phase 1 : the start screen and the network)
+//      Purpose :   The NABU PC
 //      Date :      12th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Phase 1 of documents/plan.md : the hardware is started (display, USB, sound, storage
-//      and the network) and a screen shows the state of the network, redrawn when it
-//      changes. The NABU itself comes in later phases.
+//      Runs the NABU in real time, a frame (a 60th of a second) at a time. F10 is the
+//      debugger. Until the TMS9918A is there (documents/plan.md, phase 3) the screen shows
+//      the front panel LEDs and the state of the network.
 //
 //      In the runtime, these options can be given too (as make run ARGS="...") :
 //
 //          -frames <n>         Stop after n frames (a 60th of a second each)
 //          -screenshot <file>  With -frames : save the display (.bmp) first
 //
-//      The runtime's own : -headless has no window.
+//      The runtime's own : -debug starts in the debugger, -headless has no window.
 //
 
 #include "nabu.h"
+#include "z80_module.h"
+#ifdef CPU_DEBUGGER
+#include "z80_debugger.h"
+#endif
 #include <string.h>
 #include <stdlib.h>
 
@@ -91,21 +95,58 @@ static void _Screenshot(const char *name) {
 }
 
 /**
- * @brief      Show the network's state, if it has changed.
+ * @brief      Is the debugger on the screen ? (Nothing else is drawn then.)
  */
-static void _ShowNetwork(bool always) {
-    static char shown[64] = "";
+static bool _DebuggerShowing(void) {
+    #ifdef CPU_DEBUGGER
+    return DBGIsShowing();
+    #else
+    return false;
+    #endif
+}
+
+/**
+ * @brief      Show the network's state and the LEDs, if they have changed.
+ */
+static void _ShowStatus(bool always) {
+    static char shownNet[64] = "";
+    static int shownLEDs = -1;
     char now[64];
     NETDescribe(now,sizeof(now));
-    if (always || strcmp(now,shown) != 0) {
-        strcpy(shown,now);
+    if (always || strcmp(now,shownNet) != 0) {
+        strcpy(shownNet,now);
         _Print(9,now,NETIsUp() ? COLOUR_GOOD : COLOUR_BAD);
         LOG("%s",now);
+    }
+    int leds = NABUGetLEDs();
+    if (always || leds != shownLEDs) {
+        shownLEDs = leds;
+        static const uint32_t colours[3] = { 0x40FF40,0xFF4040,0xFFFF40 };
+        int y = 12 * CELL_H;
+        DSPFillRect(0,y,DSP_WIDTH,CELL_H,COLOUR_PAPER);
+        for (int i = 0;i < 3;i++) {
+            int x = DSP_WIDTH / 2 + (i - 1) * 3 * CELL_W - CELL_W / 2;
+            uint32_t c = colours[i];
+            if ((leds & (1 << i)) == 0) c = (c >> 2) & 0x3F3F3F;                    // (Unlit : dim.)
+            DSPFillRect(x,y,CELL_W,CELL_H - SCALE,c);
+        }
+        DSPFlush(y,CELL_H);
     }
 }
 
 /**
- * @brief      The start screen, then wait.
+ * @brief      The whole status screen.
+ */
+static void _DrawScreen(void) {
+    DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,COLOUR_PAPER);
+    DSPFlush(0,DSP_HEIGHT);
+    _Print(5,"NABU PC",COLOUR_TITLE);
+    _Print(7,COMPlatformName(),COLOUR_INK);
+    _ShowStatus(true);
+}
+
+/**
+ * @brief      Run the NABU.
  *
  * @return     Never returns on the board.
  */
@@ -116,24 +157,41 @@ int MAINPROGRAM(void) {
     STGInitialise();
     NETInitialise();
     _Options();
-    DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,COLOUR_PAPER);
-    DSPFlush(0,DSP_HEIGHT);
-    _Print(5,"NABU PC",COLOUR_TITLE);
-    _Print(7,COMPlatformName(),COLOUR_INK);
-    _ShowNetwork(true);
-    LOG("NABU running (phase 1 : the network)");
-    uint32_t frames = 0,next = COMClock();
+    if (!NABUInitialise()) {
+        LOG("Cannot start the NABU");
+        while (COMAppRunning()) COMUpdate();
+        return 1;
+    }
+    _DrawScreen();
+    LOG("NABU running : F10 the debugger");
+    uint64_t next = COMClockMicroseconds(),busy = 0,emulated = 0;
+    uint32_t frames = 0,totalFrames = 0;
+    bool wasShowing = false;
     while (COMAppRunning()) {
-        uint32_t now = COMClock();
-        if ((int32_t)(now - next) >= 0) {                                           // About 60 times a second.
-            next += 1000 / 60;
-            if (++frames % 30 == 0) _ShowNetwork(false);
-            if (framesOption > 0 && (int)frames >= framesOption) {
+        uint64_t now = COMClockMicroseconds();
+        if (now >= next) {
+            if (now - next > 200000) next = now;                                    // Too far behind : catch up.
+            NABURunFrame();
+            next += NABUFrameMicroseconds();
+            emulated += NABUFrameMicroseconds();
+            busy += COMClockMicroseconds() - now;
+            totalFrames++;
+            bool showing = _DebuggerShowing();
+            if (wasShowing && !showing) _DrawScreen();                              // (The debugger has gone.)
+            wasShowing = showing;
+            if (!showing && totalFrames % 6 == 0) _ShowStatus(false);
+            if (framesOption > 0 && (int)totalFrames >= framesOption) {
                 if (screenshot != NULL) _Screenshot(screenshot);
                 #ifdef RUNTIME
                 SYSExit(0);
                 #endif
                 framesOption = 0;
+            }
+            if (++frames == 300) {                                                  // Every 5 seconds, how busy.
+                LOG("%u%% busy (Z80 %u%%), PC $%04X, %uK free",
+                    (unsigned)(busy * 100 / emulated),(unsigned)(nabuTimeCPU * 100 / emulated),
+                    z80.pc,(unsigned)(COMGetFreeSystemMemory() / 1024));
+                frames = 0;busy = emulated = 0;nabuTimeCPU = nabuTimeOther = 0;
             }
         }
         COMUpdate();

@@ -44,7 +44,7 @@ As with the siblings, code is not copied from MAME. It is used, with the documen
 | Printer | 74LS273 | B0h (write) | Data latch. Strobe on control D2, busy on port B D4. |
 | Option slots | 4 × card | C0h-CFh, D0h-DFh, E0h-EFh, F0h-FFh | Floppy controller, RS-232, hard disk… (later, section 6). |
 
-The site's annotated RevA ROM listing gives a different order for the control register bits (LEDs on D2-D4, strobe on D5). The Technical Manual and MAME agree with the table above, so those are used. This should be checked against what the ROM does with its LEDs.
+The site's annotated RevA ROM listing gives a different order for the control register bits (LEDs on D2-D4, strobe on D5). The Technical Manual and MAME agree with the table above, so those are used. **Checked in phase 2 :** the ROM's error handler (04A6h) ORs 10h into the control register. With the manual's order that lights the red Alert LED on an error, which is what an alert LED is for. Running the ROM, the LEDs go : all off (02h at reset), all lit (3Ah) while it waits for the debug key sequence, green and yellow (2Ah) for the checksum, green (0Ah) when it has passed, then green and red (1Ah) as the video RAM test fails (no TMS9918A yet). The manual's order is right.
 
 ### 3.2 Interrupts
 
@@ -206,7 +206,7 @@ The status line and the menu show the link state : Ethernet up or down, the IP a
 Each phase ends with something that can be seen working, on the PC first and then on the board.
 
 1. **Skeleton.** *(Done, 12th December 2026 : both builds start ; the board's log shows `Ethernet : address 192.168.68.68` and the screen shows the network's state ; the PC shows the PC's address.)* Copy the environment and the Makefile from enterprise-plus. Add the Ethernet `net/` module from the test firmware : on the board it starts, and the IP address is logged. The PC build opens an SDL3 window.
-2. **CPU, memory, control register.** The Z80 from enterprise-plus, 64K RAM, the 4K RevA ROM overlay, the control register with the LEDs shown on screen. Test : the ROM runs and its checksum loop finishes (check in the debugger). **LD H,H (64h) is a debug break** : with the debugger built in (`CPU_DEBUGGER`), running it stops in the debugger with the PC on the next instruction, so a program can put a breakpoint in its own code. Without the debugger, and on a real NABU, it does nothing (4 cycles). It is added in `source/scripts/z80gen.py`, which makes the Z80's opcode tables, not by editing the tables it makes.
+2. **CPU, memory, control register.** *(Done, 12th December 2026 : the ROM runs on both builds and passes its checksum ; the LD H,H break is in ; `make z80test` runs the LD H,H check, ZEXDOC and ZEXALL, which all pass. A bug in the copied disassembler, which showed every CB instruction with register E, is fixed.)* The Z80 from enterprise-plus, 64K RAM, the 4K RevA ROM overlay, the control register with the LEDs shown on screen. Test : the ROM runs and its checksum loop finishes (check in the debugger). **LD H,H (64h) is a debug break** : with the debugger built in (`CPU_DEBUGGER`), running it stops in the debugger with the PC on the next instruction, so a program can put a breakpoint in its own code. Without the debugger, and on a real NABU, it does nothing (4 cycles). It is added in `source/scripts/z80gen.py`, which makes the Z80's opcode tables, not by editing the tables it makes.
 3. **TMS9918A.** Taken from pugputer's V9958 : Graphics I and II, Multicolour, Text, sprites (4 per line, the 5th-sprite flag, collisions), the frame interrupt. Test : the ROM's start screen and its messages appear.
 4. **Interrupts and the AY-3-8910.** The F9318 logic, port A mask and port B status, IM2 vectors. Sound through the siblings' audio output (ES8311 on the board, SDL on the PC). Test : the ROM's polling sees a keyboard byte, and tones play.
 5. **Keyboard and joysticks (HLE).** The 8251A (status, data, the mode/command writes it can ignore), 95h at reset, the 94h watchdog, the PC keymap, gamepads as JS1/JS2. Test : the ROM's keyboard test; type a channel code.
@@ -240,7 +240,7 @@ Not planned : the floppy disk controller and CP/M (for now, it is network only),
 Still open :
 
 1. The Internet Adapter's sources for channel lists and news (5.3, phase 9).
-2. Which control register bit order is right (3.1) : check by watching the LEDs while the ROM runs.
+2. ~~Which control register bit order is right~~ : the manual's (3.1, checked in phase 2).
 
 ---
 

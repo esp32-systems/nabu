@@ -37,13 +37,14 @@ const uint8_t z80SZP[256] = { _R256(_SZP) };
 void Z80Reset(void) {
     uint64_t total = z80.totalCycles;
     int b0 = z80.breakAddress[0],b1 = z80.breakAddress[1];
-    bool be = z80.breakEnabled;
+    bool be = z80.breakEnabled,ldhh = z80.ldhhBreak;
     memset(&z80,0,sizeof(z80));
     z80.af.w = z80.bc.w = z80.de.w = z80.hl.w = z80.ix.w = z80.iy.w = z80.sp.w = 0xFFFF;
     z80.af_.w = z80.bc_.w = z80.de_.w = z80.hl_.w = 0xFFFF;
     z80.vector = 0xFF;
     z80.totalCycles = total;
     z80.breakAddress[0] = b0;z80.breakAddress[1] = b1;z80.breakEnabled = be;
+    z80.ldhhBreak = ldhh;
 }
 
 /**
@@ -232,7 +233,10 @@ int Z80Disassemble(uint16_t address,char *buffer,uint8_t (*read)(uint16_t a)) {
             return 1;
         }
     }
-    if (op == 0xCB) _CB(_Byte(),buffer,r8[rd(pos - 1) & 7]);
+    if (op == 0xCB) {                                                               // (The byte is read first : the
+        uint8_t cb = _Byte();                                                       // order arguments are worked out
+        _CB(cb,buffer,r8[cb & 7]);                                                  // in is not fixed.)
+    }
     else if (op == 0xED) _ED(_Byte(),buffer);
     else _Main(op,buffer);
     return (uint16_t)(pos - address);

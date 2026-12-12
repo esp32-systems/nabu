@@ -41,6 +41,7 @@ typedef struct _Z80State {
     int         breakAddress[2];                                                    // Stop before these (the debugger), -1 none
     bool        breakEnabled;                                                       // Check them
     bool        breakHit;                                                           // Stopped at one
+    bool        ldhhBreak;                                                          // LD H,H ($64) stops in the debugger
 } Z80STATE;
 
 extern Z80STATE z80;

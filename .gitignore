@@ -47,3 +47,7 @@ Thumbs.db
 #       The runtime's storage (the PC's SD card) : software to run, not part of the source.
 #
 source/runtime/storage/
+#
+#       ROMs made into C (by scripts/bin2c.py) when an application is built.
+#
+source/apps/*/*_rom.c
