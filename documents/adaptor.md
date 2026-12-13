@@ -110,5 +110,56 @@ Still to do : run the real Internet Adapter, set up for TCP (its settings are ma
 | BAh 20h-23h | Weather, its icons, its location ; the version as a number | Not in the specification, but in NABU-LIB's `RetroNET-IAControl.h`. From open-meteo.com, kept for 30 minutes. The icons are this emulator's own. |
 | DAh, DBh | Printer, punch | Added to `PRINTER.TXT` and `PUNCH.TXT` in the store. |
 | DEh, DFh | CP/M drives | Answer "CP/M drives are not in this emulator". |
-| EFh | Multiplayer (Crypt Raiders, probably all the Multiplayer category) | Not published : not done. |
-| F2h | Plugins (the real adaptor's PluginSDK) | Not done. |
+| EFh | Multiplayer (Crypt Raiders, probably all the Multiplayer category) | `adaptor_multiplayer.c` : every sub-command is answered "offline" (02h) in its published layout (below). Crypt Raiders shows "CONNECT: OFFLINE" and the error text, then "Press a key". |
+| F0h, F1h | Speech recognition, the audio recorder (the PC's microphone) | Not done. In NABU-LIB (`RetroNET-Speech.h`, `RetroNET-AudioRecorder.h`). |
+| F2h | Plugins (the real adaptor's PluginSDK) | `adaptor_multiplayer.c` : the plugin manager (id 0) says no plugin is found ; a request to any other plugin is logged and not answered, as the real adaptor does. |
+
+## Multiplayer (EFh) and plugins (F2h) : what is published
+
+Found 13th December 2026 in DJ Sures' NABU-LIB (`github.com/DJSures/NABU-LIB`, `NABULIB/RetroNET-Multiplayer.h`, v2026.11.10.00, and `RetroNET-Plugin.h`, v2026.12.07.00). The headers give every byte between the NABU and the adaptor. The adaptor's side, to the nabu.ca multiplayer server, is in `retronetMultiplayerManual.md` "in the Internet Adapter repository", which is not public (that repository holds only a README). Sample programs : `Multiplayer/chat`, `tictactoe`, `hockey`.
+
+**Why it matters now.** A program asks BAh 16h for the version first, and sends EFh only if it is at least `2026.11.10.00` (F2h : `2026.12.07.00`, F0h : `2026.11.29.01`, F1h : `2026.11.30.00`). The built-in adaptor says `2026.12.07.00`, so every one of these programs goes on to send the command, and then waits for ever for a reply. That is what Crypt Raiders does.
+
+**Multiplayer.** Each request is EFh, a sub-command, its arguments ; the adaptor always replies with a fixed layout. All numbers little-endian. A string is a length byte then the characters. A code is 5 bytes, 00h-padded. `r` is a result code : 00h OK, 01h not initialised, 02h offline, 03h unknown game, 04h not found, 05h full, 06h bad code, 07h started, 08h not host, 09h not in session, 0Ah bad argument, 0Bh rate limit, 0Ch too large, 0Dh kicked, 0Eh outdated, 0Fh name, 10h busy, 11h timeout, 12h locked.
+
+| Sub | Call | NABU sends | Adaptor replies |
+| --- | --- | --- | --- |
+| 00h | init | game id (2), library version (1, now 1) | r, protocol version, game's max players, max packet (2) |
+| 01h | shutdown | | r |
+| 02h | player name | | 16 bytes |
+| 03h | last error | | 64 bytes of text |
+| 10h | list sessions | filter (00h all, 01h joinable) | r, count |
+| 11h | session info | index | 128 bytes (below) |
+| 12h | session by id | session id (2) | 128 bytes |
+| 20h | create | max players, flags, code (5), player name, session name, description | r, session id (2), my id |
+| 21h | join | session id (2), code (5), player name | r, my id |
+| 22h | quick join | max players, flags, player name | r, session id (2), my id, created |
+| 23h | leave | | r |
+| 30h | status | | 12 bytes : state, flags, my id, host id, player mask (2), count, roster rev, data rev, packets waiting, chat waiting, end reason |
+| 31h | player | player id | 32 bytes : id, flags, ping (2), score (4), data (8), name (16) |
+| 32h | ready | 0/1 | r |
+| 33h | player data | 8 bytes | r |
+| 34h | set session data | offset, length, bytes | r |
+| 35h | session data | | 16 bytes |
+| 36h | start (host) | | r |
+| 37h | start info | | 12 bytes : seed (4), start time (4), player mask (2), count, 0 |
+| 38h | end (host) | winner mask (2), flags | r |
+| 39h, 3Ah, 3Bh | kick, lock, set host | id / 0-1 / id | r |
+| 40h | send | target, channel, length (2), bytes | r |
+| 41h | receive | max length (2) | length (2) ; if not 0 : from, channel, bytes (at most max length) |
+| 42h | peek | | length (2), from, channel |
+| 43h | flush | | r |
+| 44h | send and receive | as 40h, then max length (2) | r, then as 41h |
+| 50h | chat send | string (127) | r |
+| 51h | chat receive | | length ; if not 0 : from, name (16), text (length) |
+| 60h, 61h | time, ping | | 4 bytes ms ; 2 bytes ms |
+| 70h, 71h | score, status text | score (4) / string (63) | r |
+| 72h | submit score | board, score (4), name | r, rank (2) |
+| 73h, 74h | leaderboard count, row | board / board, index | r, count / 24 bytes : rank (2), score (4), name (16), 0 (2) |
+| 78h, 79h | cloud save write, read | slot, length (2), bytes / slot, max length (2) | r / length (2), bytes |
+
+Session info (128 bytes) : session id (2, 0 = none), state, flags, max players, count, age in seconds (2), session data (16), host name (16), name (24), description (64). States : 0 none, 1 lobby, 2 in game, 3 ended, 4 closed. Targets : 00h-0Fh a player, FFh the others, FEh all, FDh the host. Channel 0 is reliable and in order ; 1-255 keep only the latest packet from each sender.
+
+**Plugins.** F2h, the plugin id (2), then the plugin's own protocol. The manager is id 0 : 00h id (2) asks for a plugin's status (reply 9 bytes : status, then major, minor, build, revision, 2 each ; status 01h is "not found") ; 01h id (2) asks for its name (a length, then the characters). A program asks for the status first and talks to a plugin only after 00h, so answering "not found" is enough for programs to carry on. Plugin 0001h is the sample "Echo" (00h answers 55h) ; 0002h is the maths plugin of `RetroNET-Math.h`.
+
+**What this allows.** (a) Done, 13th December 2026 : answer every EFh sub-command with "offline" (02h) and zeros in the published layout, and F2h 0 with "not found", so programs show their own error instead of hanging. (b) Later : a multiplayer server of this emulator's own (on the PC, reached from both PCs and boards), so two copies of the emulator can play each other. Crypt Raiders' game id would be ignored. (c) Playing with real NABUs on nabu.ca needs the server protocol, which is not published.
