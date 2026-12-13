@@ -53,6 +53,7 @@ bool NETHttpGet(const char *url,uint8_t **data,uint32_t *size,int *status) {
         .timeout_ms = 15000,
         .max_redirection_count = 5,
         .buffer_size = 4096,
+        .buffer_size_tx = 2048,                                                     // (Long addresses : the weather.)
     };
     *data = NULL;*size = 0;*status = 0;
     esp_http_client_handle_t client = esp_http_client_init(&config);

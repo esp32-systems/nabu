@@ -28,6 +28,7 @@
 //          -typeat <n>         at frame n (default 120 : 2 seconds)
 //          -load <file>        Quickload this .nabu file (instead of quickload.nabu)
 //          -cycle <n>          cloud.nabu.ca cycle 1-4 for segments (0 : none ; default 2)
+//          -channel <name>     A catalogue program (e.g. WEATHER.NABU) or "cycle N raw"
 //          -adaptor <host:port>  Use a real adaptor there, instead of the built-in one
 //          -hccalog <file>     Log the HCCA's bytes, both ways, to a file
 //
@@ -61,6 +62,7 @@ static void _Options(void) {
         if (strcmp(option,"-typeat") == 0) typeAt = atoi(value);
         if (strcmp(option,"-load") == 0) loadFile = value;
         if (strcmp(option,"-cycle") == 0) ADPSetCycle(atoi(value));
+        if (strcmp(option,"-channel") == 0) ADPSetChannel(value);
         if (strcmp(option,"-hccalog") == 0) HCCASetLog(value);
         if (strcmp(option,"-adaptor") == 0 && !ADPSetExternal(value)) LOG("-adaptor needs host:port");
     }

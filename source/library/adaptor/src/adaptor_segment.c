@@ -31,8 +31,9 @@
 //      A file on the storage comes first, so a segment can be replaced or added there. Each
 //      request opens it and reads just the packet asked for.
 //
-//      Otherwise it comes from cloud.nabu.ca, the chosen cycle's "cycle N raw/XXXXXX.pak",
-//      over HTTPS. The whole segment is downloaded, once, and kept in a cache in memory
+//      Otherwise it comes from cloud.nabu.ca over HTTPS : the chosen cycle's
+//      "cycle N raw/XXXXXX.pak", or, if a program is the channel, that program as 000001
+//      (when a program is the channel, a 000001 file on the storage is not used). The whole segment is downloaded, once, and kept in a cache in memory
 //      (PSRAM on the board), the oldest dropped when the cache is full. Segments the cloud
 //      does not have are remembered too, so they are not asked for again. (The NABU waits
 //      for the answer to its request while a segment downloads : the adaptor has its own
@@ -109,19 +110,64 @@ static int32_t _Open(uint32_t segment,bool *isPak) {
 
 typedef struct _cached {
     uint32_t segment;
-    int cycle;
+    uint32_t channel;                                                               // Which channel (its hash)
     uint8_t *data;                                                                  // NULL : the cloud has none.
     uint32_t size;
+    bool isPak;
     uint32_t used;                                                                  // When last used (to drop the oldest)
 } CACHED;
 
 static CACHED cache[CACHE_ENTRIES];
 static int cacheCount = 0;
 static uint32_t cacheBytes = 0,useClock = 0;
-static int cycle = ADP_DEFAULT_CYCLE;
 
-void ADPSetCycle(int c) { cycle = c; }
-int ADPGetCycle(void) { return cycle; }
+// *******************************************************************************************
+//
+//      The channel : the catalogue's "Filename" (documents/adaptor.md). "cycle N raw" (or any
+//      name ending " raw") is a directory of a cycle's segments ; anything else is a program,
+//      HomeBrew/titles/<name>, which is segment 000001 (and there are no others). "" : none.
+//
+// *******************************************************************************************
+
+static char channel[128] = ADP_DEFAULT_CHANNEL;
+static uint32_t channelHash = 0;                                                    // (0 : the default, until set)
+static bool channelIsCycle = true;
+
+void ADPSetChannel(const char *name) {
+    snprintf(channel,sizeof(channel),"%s",name);
+    int n = strlen(channel);
+    channelIsCycle = (n >= 4 && strcmp(channel + n - 4," raw") == 0);
+    channelHash = 2166136261u;                                                      // FNV-1a
+    for (int i = 0;i < n;i++) channelHash = (channelHash ^ (uint8_t)channel[i]) * 16777619u;
+}
+
+const char *ADPGetChannel(void) {
+    return channel;
+}
+
+void ADPSetCycle(int c) {
+    char name[32];
+    if (c <= 0) name[0] = '\0';
+    else snprintf(name,sizeof(name),"cycle %d raw",c);
+    ADPSetChannel(name);
+}
+
+static bool _IsProgram(void) {                                                      // A program, not a cycle.
+    return channel[0] != '\0' && !channelIsCycle;
+}
+
+/**
+ * @brief      Add a name to a URL, %-escaping what must be.
+ */
+static void _Escape(char *url,int size,const char *name) {
+    int n = strlen(url);
+    for (;*name != '\0' && n < size - 4;name++) {
+        unsigned char c = *name;
+        if (isalnum(c) || strchr("-_.~/",c) != NULL) url[n++] = c;
+        else n += sprintf(url + n,"%%%02X",c);
+    }
+    url[n] = '\0';
+}
 
 static void _Drop(int n) {
     cacheBytes -= cache[n].size;
@@ -141,9 +187,10 @@ static bool _HasLetters(uint32_t segment) {                                     
  *             asked (no network) : then it is asked again next time.
  */
 static CACHED *_Cloud(uint32_t segment) {
-    if (cycle <= 0) return NULL;
+    if (channel[0] == '\0') return NULL;
+    if (_IsProgram() && segment != 1) return NULL;                                  // A program is only 000001.
     for (int i = 0;i < cacheCount;i++) {
-        if (cache[i].segment == segment && cache[i].cycle == cycle) {
+        if (cache[i].segment == segment && cache[i].channel == channelHash) {
             cache[i].used = ++useClock;
             return &cache[i];
         }
@@ -152,28 +199,30 @@ static CACHED *_Cloud(uint32_t segment) {
     uint8_t *data = NULL;
     uint32_t size = 0;
     int status = 0;
-    char url[96];
+    char url[256];
     for (int form = 0;form < 2 && data == NULL;form++) {                            // Upper case hex, then lower.
-        snprintf(url,sizeof(url),form == 0 ? "https://cloud.nabu.ca/cycle%%20%d%%20raw/%06X.pak"
-                                           : "https://cloud.nabu.ca/cycle%%20%d%%20raw/%06x.pak",cycle,(unsigned)segment);
-        if (form == 1 && !_HasLetters(segment)) break;                              // (The same name again.)
+        if (form == 1 && (_IsProgram() || !_HasLetters(segment))) break;           // (The same name again.)
+        strcpy(url,_IsProgram() ? "https://cloud.nabu.ca/HomeBrew/titles/" : "https://cloud.nabu.ca/");
+        _Escape(url,sizeof(url),channel);
+        if (!_IsProgram()) snprintf(url + strlen(url),sizeof(url) - strlen(url),form == 0 ? "/%06X.pak" : "/%06x.pak",(unsigned)segment);
         uint32_t start = COMClock();
         if (!NETHttpGet(url,&data,&size,&status)) return NULL;
-        if (status != 200 || size < 18) {
+        if (status != 200 || size < (_IsProgram() ? 1 : 18)) {
             free(data);data = NULL;
         } else {
-            LOG("Adaptor : %06X from cycle %d, %u bytes in %ums",(unsigned)segment,cycle,(unsigned)size,
+            LOG("Adaptor : %06X from \"%s\", %u bytes in %ums",(unsigned)segment,channel,(unsigned)size,
                                                                     (unsigned)(COMClock() - start));
         }
     }
-    if (data == NULL) LOG("Adaptor : cycle %d has no %06X (%d)",cycle,(unsigned)segment,status);
+    if (data == NULL) LOG("Adaptor : \"%s\" has no %06X (%d)",channel,(unsigned)segment,status);
     while (cacheCount > 0 && (cacheCount == CACHE_ENTRIES || cacheBytes + size > CACHE_BYTES)) {
         int oldest = 0;
         for (int i = 1;i < cacheCount;i++) if (cache[i].used < cache[oldest].used) oldest = i;
         _Drop(oldest);
     }
     CACHED *c = &cache[cacheCount++];
-    c->segment = segment;c->cycle = cycle;c->data = data;c->size = (data == NULL) ? 0 : size;
+    c->segment = segment;c->channel = channelHash;c->data = data;c->size = (data == NULL) ? 0 : size;
+    c->isPak = !_IsProgram();
     c->used = ++useClock;
     cacheBytes += c->size;
     return c;
@@ -191,11 +240,11 @@ static CACHED *_Cloud(uint32_t segment) {
  * @return     false if there is none.
  */
 static bool _Find(uint32_t segment,SOURCE *src) {
-    src->handle = _Open(segment,&src->isPak);
+    src->handle = (_IsProgram() && segment == 1) ? -1 : _Open(segment,&src->isPak);  // (A program is the 000001.)
     if (src->handle >= 0) return true;
     CACHED *c = _Cloud(segment);
     if (c == NULL || c->data == NULL) return false;
-    src->data = c->data;src->size = c->size;src->isPak = true;
+    src->data = c->data;src->size = c->size;src->isPak = c->isPak;
     return true;
 }
 

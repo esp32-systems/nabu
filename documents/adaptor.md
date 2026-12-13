@@ -98,3 +98,17 @@ The nabunetwork.com adaptor had its own, simpler headless protocol : 20h (count 
 `-adaptor host:port` (PC only) sends the HCCA's bytes to an external adaptor instead, and `-hccalog <file>` logs every byte both ways. A small test adaptor (the boot protocol and stored `.pak` files) was run over TCP. The ROM's boot through it and through the built-in adaptor gave the same 55,387 bytes. The only difference was the seconds in the time segment, as the two runs were at different times.
 
 Still to do : run the real Internet Adapter, set up for TCP (its settings are made in its own display, then saved to the configuration file), with this emulator's `-adaptor 127.0.0.1:<port>` and `-hccalog`. That will show its replies to BAh and the other RetroNET commands byte for byte. Until then, phase 10 works from the RetroNET document.
+
+## The built-in adaptor's RetroNET (phase 10)
+
+| Commands | | Notes |
+| --- | --- | --- |
+| A3h-B6h, DCh, DDh, E7h, E8h | The file store | In `nabu/store` on the storage, upper case. A drive (`Z:`) is ignored, `\` and `/` both separate directories, `..` is refused. `http://` and `https://` names are downloaded and kept in memory while open. Open files are held whole in memory, and written back on close, on a NABU reset, after half a second with nothing from the NABU, and before any command that uses a name. The storage keeps no times, so the file details give the present time. |
+| D0h-D4h | TCP client | At most 8 connections, each with a 16K receive buffer. |
+| D5h-D8h | The adaptor's own TCP server | Not done : no clients, nothing to read, writes dropped. |
+| BAh 00h-1Eh | Catalogue, news, OS, date and time, version | The version given is `2026.12.07.00`, the real adaptor's whose behaviour this follows. 1Ah (choose) sets the channel. |
+| BAh 20h-23h | Weather, its icons, its location ; the version as a number | Not in the specification, but in NABU-LIB's `RetroNET-IAControl.h`. From open-meteo.com, kept for 30 minutes. The icons are this emulator's own. |
+| DAh, DBh | Printer, punch | Added to `PRINTER.TXT` and `PUNCH.TXT` in the store. |
+| DEh, DFh | CP/M drives | Answer "CP/M drives are not in this emulator". |
+| EFh | Multiplayer (Crypt Raiders, probably all the Multiplayer category) | Not published : not done. |
+| F2h | Plugins (the real adaptor's PluginSDK) | Not done. |

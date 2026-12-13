@@ -7,3 +7,4 @@
   -cycle <n>          cloud.nabu.ca cycle 1-4 for segments (0 : none ; default 2)
   -adaptor <host:port>  Use a real adaptor there, instead of the built-in one
   -hccalog <file>     Log the HCCA's bytes, both ways, to a file
+  -channel <name>     A catalogue program (e.g. WEATHER.NABU) or "cycle N raw"
