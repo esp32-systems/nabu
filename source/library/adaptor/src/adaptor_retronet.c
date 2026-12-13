@@ -18,6 +18,7 @@
 //          BAh                     Adaptor control                 adaptor_control.c
 //          DAh-DBh, DEh-DFh        Printer, punch, CP/M drives     adaptor_control.c
 //          EFh, F2h                Multiplayer, plugins            adaptor_multiplayer.c
+//          F0h, F1h                Speech, the audio recorder      adaptor_speech.c
 //
 
 #include "adaptor_local.h"
@@ -58,7 +59,7 @@ void ADPRetroNETIdle(void) {
 bool ADPRetroNET(uint8_t command) {
     if (scratch == NULL) return false;
     return ADPFileCommand(command) || ADPTCPCommand(command) || ADPControlCommand(command) ||
-           ADPMultiplayerCommand(command);
+           ADPMultiplayerCommand(command) || ADPSpeechCommand(command);
 }
 
 /**

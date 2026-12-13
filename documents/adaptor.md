@@ -111,7 +111,7 @@ Still to do : run the real Internet Adapter, set up for TCP (its settings are ma
 | DAh, DBh | Printer, punch | Added to `PRINTER.TXT` and `PUNCH.TXT` in the store. |
 | DEh, DFh | CP/M drives | Answer "CP/M drives are not in this emulator". |
 | EFh | Multiplayer (Crypt Raiders, probably all the Multiplayer category) | `adaptor_multiplayer.c` : every sub-command is answered "offline" (02h) in its published layout (below). Crypt Raiders shows "CONNECT: OFFLINE" and the error text, then "Press a key". |
-| F0h, F1h | Speech recognition, the audio recorder (the PC's microphone) | Not done. In NABU-LIB (`RetroNET-Speech.h`, `RetroNET-AudioRecorder.h`). |
+| F0h, F1h | Speech recognition, the audio recorder (the PC's microphone) | `adaptor_speech.c`, from NABU-LIB's `RetroNET-Speech.h` and `RetroNET-AudioRecorder.h` : starting either answers "unsupported" (02h), anything after it "not initialised", with the published replies (nothing heard, every slot empty). A sound never starts playing, so the recorder's streaming is not needed. Checked : Voice Test and the Audio Recorder show the error, Spell Shout goes on to its keyboard controls. |
 | F2h | Plugins (the real adaptor's PluginSDK) | `adaptor_multiplayer.c` : the plugin manager (id 0) says no plugin is found ; a request to any other plugin is logged and not answered, as the real adaptor does. |
 
 ## Multiplayer (EFh) and plugins (F2h) : what is published

@@ -57,6 +57,7 @@ bool ADPControlCommand(uint8_t command);                                        
 bool ADPWeatherCommand(uint8_t sub);                                                // adaptor_weather.c
 void ADPSettingsChanged(void);                                                      // adaptor_retronet.c
 bool ADPMultiplayerCommand(uint8_t command);                                        // adaptor_multiplayer.c
+bool ADPSpeechCommand(uint8_t command);                                             // adaptor_speech.c
 
 uint8_t *ADPScratch(void);                                                          // adaptor_retronet.c : 64K to use
 #define ADP_SCRATCH_SIZE    (65536)
