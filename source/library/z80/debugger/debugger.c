@@ -10,11 +10,11 @@
 // *******************************************************************************************
 //
 //      Running, the Z80 runs at full speed, with the breakpoint and the step over address
-//      in z80.breakAddress[] : it stops before running either. F6 is checked between
+//      in z80.breakAddress[] : it stops before running either. F10 is checked between
 //      calls of Z80Execute() (a scanline's worth). Stopped, Z80Execute() waits here
 //      (keeping the display, USB and keys going) until it is told to step or run.
 //
-//          F6          Stop (running), and show the debugger (DBG_STOP_KEY)
+//          F10         Stop (running), and show the debugger (DBG_STOP_KEY)
 //          F5          Run
 //          F7          Step one instruction
 //          F8          Step over a CALL, RST, DJNZ or repeating block instruction

@@ -11,7 +11,7 @@
 //
 //      Compiled when CPU_DEBUGGER is defined. The machine's Z80Execute() calls
 //      DBGExecute(), which runs Z80ExecuteInstructions() at full speed, with the
-//      breakpoints in z80.breakAddress[] : the Z80 stops before running one. F6 stops it
+//      breakpoints in z80.breakAddress[] : the Z80 stops before running one. F10 stops it
 //      and shows the debugger's screen ; the runtime's -debug option starts it stopped.
 //      See documents/library/z80.md.
 //

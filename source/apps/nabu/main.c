@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Runs the NABU in real time, a frame (a 60th of a second) at a time. F6 is the
+//      Runs the NABU in real time, a frame (a 60th of a second) at a time. F10 is the
 //      debugger. Changes in the network's state are logged (the menu will show them).
 //
 //      Quickload : if the storage (the SD card, or the PC's storage directory) has a file
@@ -149,7 +149,7 @@ int MAINPROGRAM(void) {
     }
     if (loadFile != NULL) _Quickload(loadFile,true);
     else _Quickload("quickload.nabu",false);
-    LOG("NABU running : F6 the debugger");
+    LOG("NABU running : F10 the debugger");
     uint64_t next = COMClockMicroseconds(),busy = 0,emulated = 0;
     uint32_t frames = 0,totalFrames = 0;
     while (COMAppRunning()) {

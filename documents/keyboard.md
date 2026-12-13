@@ -51,11 +51,11 @@ Some programs choose keys of their own instead of the arrows. Snake, for example
 
 | Key | What it does |
 | --- | --- |
-| F6 | Stop the NABU and show the debugger. |
+| F10 | Stop the NABU and show the debugger. |
 | F12 | The menu (phase 11 : not yet). |
 | CTRL + Alt + AltGr | Restart the board (the board's USB keyboard only). |
 
-F5, F7, F8, F9 and F10 are not NABU keys, so the NABU never sees them. F6 and F12 are kept for the emulator.
+F5, F6, F7, F8 and F9 are not NABU keys, so the NABU never sees them. F10 and F12 are kept for the emulator.
 
 ### In the debugger
 
