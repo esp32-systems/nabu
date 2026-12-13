@@ -73,9 +73,21 @@ The NABU loads segment 000001 at start, which is the channel's first program. A 
 - **A cycle** : the original NABU Network, as broadcast. Cycle 2 ('84 v2) is the default ; cycles 1, 3 and 4, and DJ's Playground, are the others. Each segment is downloaded the first time it is wanted (about half a second), and then kept in memory.
 - **A program** : any program in the cloud.nabu.ca catalogue, which has 250 or so : games, demos, utilities, ports from the MSX and ColecoVision, and programs that use the internet (chat, weather, IRC, Cloud CP/M).
 
-To choose a channel, use the menu (F12). Its "Headless menu" channel is a NABU program that lists the whole catalogue, with descriptions and news : choosing a program there makes it the channel, and the NABU restarts into it. To get back, press F12 and choose another channel.
+To choose a channel, use the menu (F12). To get back, press F12 and choose another channel.
 
-The channel is remembered in `NABU.CFG` on the storage.
+The channel is remembered in `NABU.CFG` on the storage. It can also be set there by hand, with the SD card in a PC : `channel=Frenzy! (1982-83).nabu`.
+
+### The headless menu : the RetroNET programs
+
+The cycles are the 1980s network, so they have none of the programs written since. To reach those, on the PC or the board :
+
+1. Press F12, choose **"Headless menu : every program in the catalogue"** and press Return. The NABU restarts into DJ Sures' headless menu (the channel `DJ HEADLESS 2024.04.02.NABU`).
+2. Choose a category (Coleco Ports, Games, Multiplayer, Utilities ...), then a program. It shows the program's description and author ; choose it, and it becomes the channel and the NABU restarts into it.
+3. To choose another, press F12 and choose the headless menu again.
+
+A program on nabu.ca's site (`https://nabu.ca/software/<number>`) is found under the category its page gives. Its file name, on the page's Download link, is the channel name, for `-channel` on the PC or `channel=` in `NABU.CFG`.
+
+The menu asks the built-in Internet Adapter for the catalogue and news, which come from cloud.nabu.ca, so the network must be up. Programs in the Multiplayer category start, but say they cannot connect (`documents/limits.md`).
 
 ## The menu (F12)
 
