@@ -36,6 +36,15 @@ uint8_t NABUGetControl(void);                                                   
 bool NABUQuickload(const uint8_t *data,uint32_t size);                              // A .nabu file into RAM, and run it.
 void NABUKeyboardSend(const uint8_t *bytes,int count);                              // Bytes from the keyboard.
 bool NABUKeyboardBusy(void);                                                        // Some not yet sent.
+bool NABUMenuOpen(void);                                                            // (F12 does.)
+bool NABUMenuUpdate(void);                                                          // F12 menu : true if open (don't run)
+bool NABUIsFast(void);                                                              // Flat out (the menu's F)
+bool NABUQuickloadFile(const char *name);                                           // Load a .nabu from the storage, run it
+void NABUSettingsInitialise(void);                                                  // NABU.CFG
+void NABULoadSettings(void);
+void NABUSaveSettings(void);
+void NABUSettingsChannelGiven(void);                                                // -channel/-cycle : not the file's
+void NABUSkipDrawing(bool skip);
 void NABUKeyboardType(const char *text);                                            // Type text (\r : GO, \xNN a byte)
 
 extern uint64_t nabuTimeCPU,nabuTimeOther;                                          // Microseconds spent (for the log).

@@ -31,6 +31,7 @@
 //          -channel <name>     A catalogue program (e.g. WEATHER.NABU) or "cycle N raw"
 //          -adaptor <host:port>  Use a real adaptor there, instead of the built-in one
 //          -hccalog <file>     Log the HCCA's bytes, both ways, to a file
+//          -menu <frame>       Open the menu at that frame (for testing : F12 does it)
 //
 //      The runtime's own : -debug starts in the debugger, -headless has no window.
 //
@@ -48,6 +49,7 @@ static int framesOption = 0;
 static const char *typeText = NULL;
 static int typeAt = 120;
 static const char *loadFile = NULL;
+static int menuAt = -1;
 
 /**
  * @brief      Read the command line (the runtime's ; the board has none).
@@ -61,8 +63,9 @@ static void _Options(void) {
         if (strcmp(option,"-type") == 0) typeText = value;
         if (strcmp(option,"-typeat") == 0) typeAt = atoi(value);
         if (strcmp(option,"-load") == 0) loadFile = value;
-        if (strcmp(option,"-cycle") == 0) ADPSetCycle(atoi(value));
-        if (strcmp(option,"-channel") == 0) ADPSetChannel(value);
+        if (strcmp(option,"-cycle") == 0) { ADPSetCycle(atoi(value));NABUSettingsChannelGiven(); }
+        if (strcmp(option,"-channel") == 0) { ADPSetChannel(value);NABUSettingsChannelGiven(); }
+        if (strcmp(option,"-menu") == 0) menuAt = atoi(value);
         if (strcmp(option,"-hccalog") == 0) HCCASetLog(value);
         if (strcmp(option,"-adaptor") == 0 && !ADPSetExternal(value)) LOG("-adaptor needs host:port");
     }
@@ -80,27 +83,6 @@ static void _TypeNext(void) {
     NABUKeyboardType(part);
     typeText = (wait == NULL) ? NULL : wait + 2;
     typeAt += 30;
-}
-
-/**
- * @brief      Quickload a .nabu file from the storage.
- *
- * @param[in]  name     Its name
- * @param[in]  needed   Say so if it is not there (it is needed : not just looked for).
- */
-static void _Quickload(const char *name,bool needed) {
-    int32_t h = FSOpen((char *)name);
-    if (h < 0) {
-        if (needed) LOG("Quickload : cannot open %s",name);
-        return;
-    }
-    const uint32_t most = 0x10000;                                                  // (NABUQuickload checks the size.)
-    uint8_t *data = malloc(most);
-    int32_t size = (data == NULL) ? -1 : FSRead(h,data,most);
-    FSClose(h);
-    if (size > 0 && NABUQuickload(data,(uint32_t)size)) LOG("Quickload : %s, %d bytes",name,(int)size);
-    else LOG("Quickload : %s cannot be loaded (%d bytes)",name,(int)size);
-    free(data);
 }
 
 /**
@@ -143,23 +125,48 @@ int MAINPROGRAM(void) {
     SNDInitialise();
     STGInitialise();
     NETInitialise();
+    NABUSettingsInitialise();
     _Options();
     if (!NABUInitialise()) {
         LOG("Cannot start the NABU");
         while (COMAppRunning()) COMUpdate();
         return 1;
     }
-    if (loadFile != NULL) _Quickload(loadFile,true);
-    else _Quickload("quickload.nabu",false);
-    LOG("NABU running : F10 the debugger");
+    NABULoadSettings();
+    if (loadFile != NULL) NABUQuickloadFile(loadFile);
+    else {
+        int32_t h = FSOpen("quickload.nabu");
+        if (h >= 0) { FSClose(h);NABUQuickloadFile("quickload.nabu"); }
+    }
+    LOG("NABU running : F10 the debugger, F12 the menu");
     uint64_t next = COMClockMicroseconds(),busy = 0,emulated = 0;
     uint32_t frames = 0,totalFrames = 0;
+    bool wasFast = false;
     while (COMAppRunning()) {
         CTLUpdate();                                                                // Commands from the PC
         uint64_t now = COMClockMicroseconds();
-        if (CTLIsPaused()) next = now;                                              // (Paused : no catching up after.)
+        if (NABUMenuUpdate() || CTLIsPaused()) {                                    // (Stopped : no catching up after.)
+            next = now;
+            if (menuAt >= 0 && (int)totalFrames >= menuAt && framesOption > 0) {       // (-menu's screenshot.)
+                if (screenshot != NULL) _Screenshot(screenshot);
+                #ifdef RUNTIME
+                SYSExit(0);
+                #endif
+                framesOption = 0;
+            }
+        }
+        else if (NABUIsFast()) {                                                    // Flat out : frames back to back for
+            SNDMute(true);wasFast = true;                                           // 15ms, one in eight drawn.
+            while (COMClockMicroseconds() - now < 15000) {
+                NABUSkipDrawing(++totalFrames % 8 != 0);
+                NABURunFrame();
+            }
+            NABUSkipDrawing(false);
+            next = COMClockMicroseconds();
+        }
         else if (now >= next) {
             if (now - next > 200000) next = now;                                    // Too far behind : catch up.
+            if (wasFast) { SNDMute(false);wasFast = false; }                        // (Only then : the debugger mutes too.)
             NABURunFrame();
             next += NABUFrameMicroseconds();
             emulated += NABUFrameMicroseconds();
@@ -167,6 +174,7 @@ int MAINPROGRAM(void) {
             totalFrames++;
             if (totalFrames % 30 == 0) _LogNetwork();
             if (typeText != NULL && (int)totalFrames == typeAt) _TypeNext();
+            if ((int)totalFrames == menuAt) NABUMenuOpen();
             if (framesOption > 0 && (int)totalFrames >= framesOption) {
                 if (screenshot != NULL) _Screenshot(screenshot);
                 #ifdef RUNTIME

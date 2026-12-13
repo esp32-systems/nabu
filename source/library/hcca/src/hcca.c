@@ -40,7 +40,14 @@ void HCCASetLog(const char *fileName) {
     logFile = (fileName == NULL) ? NULL : fopen(fileName,"w");
 }
 
+static uint8_t lastByte[3];                                                         // The last each way (the debugger)
+
+uint8_t HCCALastByte(bool fromNABU) {
+    return lastByte[fromNABU ? 1 : 2];
+}
+
 static void _Log(int direction,uint8_t b) {
+    lastByte[direction] = b;
     if (logFile == NULL) return;
     if (direction != logDirection || logCount == 32) {
         fprintf(logFile,"%s%c:",logDirection == 0 ? "" : "\n",direction == 1 ? 'N' : 'A');

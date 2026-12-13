@@ -102,12 +102,12 @@ void DBGDrawScreen(void) {
     if (dbg.breakpoint >= 0) _Hex(36,11,dbg.breakpoint,4,DBG_DATA,DBG_BACKGROUND);
     else _Text(36,11,"----",DBG_DATA,DBG_BACKGROUND);
 
-    if (dbgInfo != NULL) {                                                          // The machine's own lines
-        for (int i = 0;i < 2;i++) {
-            buffer[0] = '\0';
+    if (dbgInfo != NULL) {                                                          // The machine's own lines : two
+        for (int i = 0;i < 3;i++) {                                                 // of 17 by the registers, then
+            buffer[0] = '\0';                                                       // one of 40 above the memory.
             dbgInfo(i,buffer);
-            buffer[17] = '\0';
-            _Text(23,13 + i,buffer,DBG_DATA,DBG_BACKGROUND);
+            buffer[i < 2 ? 17 : 40] = '\0';
+            _Text(i < 2 ? 23 : 0,i < 2 ? 13 + i : CODE_LINES,buffer,DBG_DATA,DBG_BACKGROUND);
         }
     }
     _Text(23,15,"CY",DBG_ADDRESS,DBG_BACKGROUND);

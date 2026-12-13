@@ -28,8 +28,10 @@
 //                          worked out again, as MAME does.
 //          XXXXXX.nabu     the program itself, put into packets here, 991 bytes a packet.
 //
-//      A file on the storage comes first, so a segment can be replaced or added there. Each
-//      request opens it and reads just the packet asked for.
+//      A file on the storage comes first, so a segment can be replaced or added there : in
+//      ADP_SEGMENT_DIRECTORY/<channel> (e.g. "nabu/segments/cycle 2 raw/000001.pak"), or, if
+//      the channel is none, ADP_SEGMENT_DIRECTORY itself. Each request opens it and reads
+//      just the packet asked for.
 //
 //      Otherwise it comes from cloud.nabu.ca over HTTPS : the chosen cycle's
 //      "cycle N raw/XXXXXX.pak", or, if a program is the channel, that program as 000001
@@ -64,6 +66,10 @@ uint16_t ADPCRC(const uint8_t *data,int size) {
 //
 // *******************************************************************************************
 
+static char channel[128] = ADP_DEFAULT_CHANNEL;
+static uint32_t channelHash = 0;                                                    // (0 : the default, until set)
+static bool channelIsCycle = true;
+
 typedef struct _source {
     int32_t handle;                                                                 // A file, or < 0
     const uint8_t *data;                                                            // or memory,
@@ -89,10 +95,11 @@ static int32_t _Read(SOURCE *src,uint32_t offset,uint8_t *buffer,int32_t count) 
 // *******************************************************************************************
 
 static int32_t _Open(uint32_t segment,bool *isPak) {
-    static const char *forms[4] = { "%s/%06X.pak","%s/%06x.pak","%s/%06X.nabu","%s/%06x.nabu" };
-    char name[64];
+    static const char *forms[4] = { "%s%s/%06X.pak","%s%s/%06x.pak","%s%s/%06X.nabu","%s%s/%06x.nabu" };
+    char name[200],channelPart[140];
+    snprintf(channelPart,sizeof(channelPart),"%s%s",channel[0] == '\0' ? "" : "/",channel);
     for (int i = 0;i < 4;i++) {
-        snprintf(name,sizeof(name),forms[i],ADP_SEGMENT_DIRECTORY,(unsigned)segment);
+        snprintf(name,sizeof(name),forms[i],ADP_SEGMENT_DIRECTORY,channelPart,(unsigned)segment);
         int32_t h = FSOpen(name);
         if (h >= 0) { *isPak = (i < 2);return h; }
     }
@@ -129,9 +136,6 @@ static uint32_t cacheBytes = 0,useClock = 0;
 //
 // *******************************************************************************************
 
-static char channel[128] = ADP_DEFAULT_CHANNEL;
-static uint32_t channelHash = 0;                                                    // (0 : the default, until set)
-static bool channelIsCycle = true;
 
 void ADPSetChannel(const char *name) {
     snprintf(channel,sizeof(channel),"%s",name);

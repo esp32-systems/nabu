@@ -192,13 +192,18 @@ void NABUPoke(uint16_t address,uint8_t data) {
  * @brief      The machine's lines on the debugger's screen. (The LEDs are on the NABU's
  *             screen, and the VDP's registers can be seen in its picture.)
  */
-static void _DebugInfo(int line,char *buffer) {                                     // (Two lines of 17 characters.)
+static void _DebugInfo(int line,char *buffer) {                                     // (17, 17 and 40 characters.)
     switch (line) {
         case 0:                                                                     // Control port, interrupt mask
             sprintf(buffer,"CTL%02X MSK%02X ST%02X",control,AYGetRegister(14),portB);   // (port A), status (port B).
             break;
         case 1:                                                                     // VDP status, the last byte the
             sprintf(buffer,"VDP%02X KEY%02X",TMSGetStatus(),NABUKeyboardLast());    // keyboard sent.
+            break;
+        case 2:                                                                     // The memory map, the last HCCA
+            sprintf(buffer,"%s  HCCA >%02X <%02X  SEG %06X",                        // bytes out and in, the last
+                (control & 1) ? "RAM 0000-FFFF" : "ROM 0000-0FFF",                    // segment asked for.
+                HCCALastByte(true),HCCALastByte(false),(unsigned)ADPGetLastSegment());
             break;
         default:
             buffer[0] = '\0';break;

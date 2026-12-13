@@ -52,10 +52,21 @@ Some programs choose keys of their own instead of the arrows. Snake, for example
 | Key | What it does |
 | --- | --- |
 | F10 | Stop the NABU and show the debugger. |
-| F12 | The menu (phase 11 : not yet). |
+| F12 | The menu : open and close it. |
 | CTRL + Alt + AltGr | Restart the board (the board's USB keyboard only). |
 
 F5, F6, F7, F8 and F9 are not NABU keys, so the NABU never sees them. F10 and F12 are kept for the emulator.
+
+### In the menu
+
+| Key | What it does |
+| --- | --- |
+| Up, Down, Page Up, Page Down | Move. |
+| Return | Choose : a channel (the NABU restarts with it, and it is remembered), or load a program. |
+| F | Flat out, or the NABU's own speed. |
+| B | LD H,H stops in the debugger, or does not. |
+| R | Reset the NABU. |
+| F12 | Close the menu. |
 
 ### In the debugger
 

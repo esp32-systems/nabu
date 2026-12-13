@@ -8,3 +8,4 @@
   -adaptor <host:port>  Use a real adaptor there, instead of the built-in one
   -hccalog <file>     Log the HCCA's bytes, both ways, to a file
   -channel <name>     A catalogue program (e.g. WEATHER.NABU) or "cycle N raw"
+  -menu <frame>       Open the menu at that frame (for testing : F12 does it)

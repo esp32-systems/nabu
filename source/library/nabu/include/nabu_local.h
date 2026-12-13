@@ -16,11 +16,17 @@
 #include "ay8910_module.h"
 #include "hcca_module.h"
 #include "adaptor_module.h"
+#include "storage_module.h"
+#include "net_module.h"
+#include "sound_module.h"
+#include <stdlib.h>
+#include <string.h>
 
 void NABUDisplayInitialise(void);                                                   // nabu_display.c
 void NABUDisplayLine(int row);
 void NABURedrawAll(void);
 void NABUSkipDrawing(bool skip);
+void NABUSettingsUpdate(void);                                                      // nabu_settings.c
 void NABUKeyboardReset(void);                                                       // The keyboard (nabu_keyboard.c)
 void NABUKeyboardFrame(bool active);
 void NABUKeyboardLine(void);
