@@ -24,6 +24,7 @@ The aim is an emulation that runs the NABU's software, from the original network
 ## The video (TMS9918A)
 
 - Graphics I, Graphics II, Multicolour and Text, with sprites (four on a line, the fifth sprite and coincidence flags).
+- **When the emulator is late**, it doesn't draw every frame. The sprites' flags are still worked out on those, so collisions aren't missed.
 - **A line at a time** : a change part of the way across a line shows from the next one.
 - VRAM access is never too fast : programs that write faster than a real TMS9918A allows still work here.
 - The F18A (80 columns), which some newer programs need, is not emulated : they start, but their 80-column screens don't show.
@@ -33,7 +34,7 @@ The aim is an emulation that runs the NABU's software, from the original network
 
 - Three tone channels, noise and the envelope, at the chip's clock (1.79MHz), averaged down to the output rate. Mono.
 - The output has no DC filtering.
-- Running flat out (the menu's F), it is silent.
+- In turbo, it is silent.
 
 ## The keyboard
 
@@ -52,9 +53,9 @@ The aim is an emulation that runs the NABU's software, from the original network
 
 ## The network
 
-- On the board : wired Ethernet with DHCP only (no Wi-Fi, no fixed address). The time comes from pool.ntp.org, and is UTC : the NABU's clock and the weather's "now" are in UTC there until there is a time zone setting. The PC uses its own time and time zone.
+- On the board : wired Ethernet with DHCP only (no Wi-Fi, no fixed address). The time comes from pool.ntp.org, and the menu has the time zone. The PC uses its own.
 - Without the internet, only segments on the storage can be loaded.
 
-## Flat out
+## Turbo
 
-The menu's F runs frames back to back, drawing one in eight. On the PC that is many times the NABU's speed ; on the board, which is about half busy at the NABU's speed, it is less than twice. The HCCA keeps its speed in the NABU's time, so loading is faster flat out too, as far as the adaptor keeps up.
+Frames run back to back. Only as many are drawn as can be seen, and there is no sound. The HCCA keeps its speed in the NABU's time, so loading is faster too, as far as the adaptor keeps up. The board hasn't been measured since 25th December 2026 : it was about half busy at the NABU's own speed.

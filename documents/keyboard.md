@@ -1,6 +1,6 @@
 # Keyboard and joysticks
 
-How the PC keyboard (a USB keyboard on the board, or the PC's own) and gamepads stand in for the NABU's keyboard and joysticks. The emulator sends what the NABU keyboard would have sent (see `plan.md` 3.3, and `source/library/nabu/src/nabu_keyboard.c`).
+How the PC keyboard (a USB keyboard on the board, or the PC's own) and gamepads stand in for the NABU's keyboard and joysticks. The emulator sends what the NABU keyboard would have sent (see `development/plans.md` 3.3, and `source/components/nabu/src/nabu_keyboard.c`).
 
 ## Ordinary keys
 
@@ -49,37 +49,7 @@ Some programs choose keys of their own instead of the arrows. Snake, for example
 
 ## The emulator's own keys
 
-| Key | What it does |
-| --- | --- |
-| F10 | Stop the NABU and show the debugger. |
-| F12 | The menu : open and close it. |
-| CTRL + Alt + AltGr | Restart the board (the board's USB keyboard only). |
-
-F5, F6, F7, F8 and F9 are not NABU keys, so the NABU never sees them. F10 and F12 are kept for the emulator.
-
-### In the menu
-
-| Key | What it does |
-| --- | --- |
-| Up, Down, Page Up, Page Down | Move. |
-| Return | Choose : a channel (the NABU restarts with it, and it is remembered), or load a program. |
-| F | Flat out, or the NABU's own speed. |
-| B | LD H,H stops in the debugger, or does not. |
-| R | Reset the NABU. |
-| F12 | Close the menu. |
-
-### In the debugger
-
-| Key | What it does |
-| --- | --- |
-| F5 | Run (and hide the debugger) |
-| F7 | Step one instruction |
-| F8 | Step over a CALL, RST, DJNZ or repeating block instruction |
-| F9 | Set a breakpoint at the top of the disassembly (again : clear it) |
-| F2 | Move the disassembly back to the PC |
-| F1 | Reset the NABU |
-| 0-9, A-F | Type the disassembly's address ; with SHIFT or CTRL, the memory display's |
-| TAB (held) | Show the NABU's screen |
+Print Screen (or F12) is the menu, Scroll Lock the debugger, Ctrl-F12 turbo and Ctrl-Escape a reset. The NABU never sees them, nor F5 to F11. `usage.md` has the keys inside the menu and the debugger.
 
 The instruction LD H,H (64h) also stops the Z80 and shows the debugger, as a breakpoint a program can contain.
 

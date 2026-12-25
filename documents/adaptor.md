@@ -1,13 +1,13 @@
 # The NABU Internet Adapter : what it does, and where it gets things
 
-Phase 9 of `plan.md` : find out what a real Internet Adapter does beyond the boot protocol, so the built-in adaptor can do the same. Written 12th December 2026.
+Phase 9 of `development/plans.md` : find out what a real Internet Adapter does beyond the boot protocol, so the built-in adaptor can do the same. Written 12th December 2026.
 
 ## How this was found out
 
 - **The current Internet Adapter** (DJ Sures, version 2026.12.07.00, `https://cloud.nabu.ca/linux-x64.zip`). It is closed source : the GitHub repository `DJSures/NABU-Internet-Adapter` holds only a README. The web addresses inside the program were read from its strings. It was then run once, for 10 seconds, with no display (`-n`) and a new configuration file (`-c`). It made `NABU Internet Adapter/Cache`, `Local Source` and `Store` folders, and at once downloaded `HomeBrew/titles/filesV3.json`, `Version.txt`, `News.json` and `CPM/allYourCPM.zip` into the cache, which confirms those addresses. It wrote no configuration file, so it is not known whether it was listening for TCP. Its replies to a NABU have not been seen.
 - **The nabunetwork.com adaptor** (v2.0, May 2023, open source, `https://www.nabunetwork.com/download-manager.php?id=67`, the `nabunetwork/Adaptor` project). It is an earlier, separate adaptor : the boot protocol, RetroNET's file store, NHACP and a "headless" menu.
 - **The live files** on cloud.nabu.ca and nabu.ca, fetched on 12th December 2026.
-- **The RetroNET Protocol Definition** (DJ Sures, cloud.nabu.ca/docs), already in `plan.md` 3.4.
+- **The RetroNET Protocol Definition** (DJ Sures, cloud.nabu.ca/docs), already in `development/plans.md` 3.4.
 - **Running programs** in this emulator, with its HCCA log (`-hccalog`), to see what they ask the adaptor for.
 
 ## Where the Internet Adapter gets things
@@ -23,7 +23,7 @@ Phase 9 of `plan.md` : find out what a real Internet Adapter does beyond the boo
 | Multiplayer games | something under `https://nabu.ca/multiplayer.` (the rest of the address is built at run time ; not yet known) |
 | Weather | open-meteo.com (geocoding, then the forecast) |
 
-These answer the questions in `plan.md` 5.3.
+These answer the questions in `development/plans.md` 5.3.
 
 ## A channel is a choice of segment 000001
 

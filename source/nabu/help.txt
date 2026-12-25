@@ -1,0 +1,19 @@
+  -load <file>        load this .nabu file and run it (instead of quickload.nabu)
+  -channel <name>     a catalogue program (e.g. WEATHER.NABU) or "cycle N raw"
+  -cycle <n>          cloud.nabu.ca cycle 1-4 for segments (0 : none ; default 2)
+  -adaptor <host:port>  use a real adaptor there, instead of the built-in one
+  -hccalog <file>     log the HCCA's bytes, both ways, to a file
+  -speed <n>          run at n times the speed (1-16) ; 0, or max, is flat out
+  -type <text>        type text on the NABU keyboard (\r is GO, \xNN any byte,
+                      \w wait half a second)
+  -typeat <n>         at frame n (default 120 : 2 seconds)
+  -frames <n>         run for n frames (a 60th of a second each), then close
+  -screenshot <file>  save the display, as a PPM file on the PC, when it closes
+  -dump <file>        save memory as the Z80 sees it, 64K, when it closes
+  -wav <file>         record the sound, instead of playing it
+
+Print Screen (or F12) the menu, Scroll Lock the debugger, Ctrl-F12 turbo, Ctrl-Escape reset.
+
+Its ROM goes in roms/nabu on the storage : see documents/roms.md.
+
+Example : nabu -channel WEATHER.NABU

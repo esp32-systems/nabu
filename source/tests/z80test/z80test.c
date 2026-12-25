@@ -19,7 +19,7 @@
 //      exit code is 0 only if it printed no "ERROR".
 //
 //      It is built on the PC, with the debugger left out (as on the board), by
-//      "make z80test" at the top level, which also downloads the two exercisers.
+//      "make" in this directory, which also downloads the two exercisers.
 //
 
 #include <stdio.h>
@@ -34,6 +34,17 @@ static uint8_t ram[0x10000];
 #define Z80_WRITE(a,d)  ram[a] = (d)
 #define Z80_IN(p)       (0xFF)
 #define Z80_OUT(p,d)    {}
+#define Z80_M1(a)       ram[a]
+#define Z80_ACKNOWLEDGE() (0xFF)
+#define Z80_NEXTREG(r,d) { }
+#define Z80_RETN()      { }
+#define Z80_RETI()      { }
+#define Z80_IM()        { }
+#define Z80_TRAPS       (0)
+#ifdef CPU_DEBUGGER
+static bool breakOn = false;
+#define Z80_LDHH()      { if (breakOn) Z80_BREAK(); }
+#endif
 #include "z80_execute.h"
 
 int Z80Execute(int cycles) { return Z80ExecuteInstructions(cycles); }
@@ -50,7 +61,7 @@ static int _TestLDHH(void) {
     bool ok = true;
     for (int on = 1;on >= 0;on--) {
         memset(ram,0,sizeof(ram));memcpy(ram,code,sizeof(code));
-        Z80Reset();z80.ldhhBreak = on;
+        Z80Reset();breakOn = on;
         Z80ExecuteInstructions(100);
         bool stopped = z80.breakHit;
         uint16_t pc = z80.pc;
