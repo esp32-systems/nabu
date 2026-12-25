@@ -4,11 +4,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ## On the board
 
-**Only when the owner says that it can be used.**
-
-- Upload this version. The shared parts, the network and the Z80 are now the X16's and the Aquarius+'s, and have only been compiled for this one.
 - Load a cycle, the weather and RetroNET Chat, which use the new network code.
-- Measure it, with `control.py bench` and `cores`.
 
 ## Emulation
 

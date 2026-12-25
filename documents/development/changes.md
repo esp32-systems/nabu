@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 25th December 2026 : version 1.0
+
+- **Version 1.0 is released.**
+
 ## 25th December 2026 : Windows has the network
 
 - **`http://` and `https://` work on Windows**, through its own WinHTTP (`source/runtime/source/network/http.c`). Its version had no way to fetch a cycle, as there is no libcurl in it.
