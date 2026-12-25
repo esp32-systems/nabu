@@ -130,15 +130,15 @@ target_link_libraries(shared PRIVATE SDL3::SDL3)
 add_executable(runtime ${APP_TOP_SOURCES} ${APP_SOURCES} ${RUNTIME_SOURCES})
 target_link_libraries(runtime PRIVATE shared SDL3::SDL3 m)
 #
-#       http:// and https:// need libcurl. Without it the rest still works.
+#       http:// and https:// need libcurl, or on Windows its own WinHTTP. Without it the rest still works.
 #
 find_package(CURL)
 if (CURL_FOUND)
     target_compile_definitions(runtime PRIVATE HAVE_CURL)
     target_link_libraries(runtime PRIVATE CURL::libcurl)
-else()
+elseif (NOT WIN32)
     message(STATUS "libcurl isn't here, so http:// and https:// won't work")
 endif()
 if (WIN32)
-    target_link_libraries(runtime PRIVATE ws2_32)                                   # -control's TCP port
+    target_link_libraries(runtime PRIVATE ws2_32 winhttp)                           # -control's TCP port, and http://
 endif()

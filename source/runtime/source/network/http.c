@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      It uses the system's libcurl. If that wasn't there when it was built, nothing can be opened.
+//      It uses the system's libcurl, and on Windows its own WinHTTP. On another PC without libcurl, nothing can be opened.
 //      As on the board, redirections are followed, and then only status 200 will do.
 //
 
@@ -133,6 +133,82 @@ void NETHttpClose(void *handle) {
     if (h->easy != NULL) curl_easy_cleanup(h->easy);
     if (h->multi != NULL) curl_multi_cleanup(h->multi);
     free(h->data);free(h);
+}
+
+#elif defined(_WIN32)
+#include <windows.h>
+#include <winhttp.h>
+
+#define USER_AGENT      L"ESP32 HTTP Client/1.0"                                    // What the real one says
+#define URL_SIZE        (1024)
+
+typedef struct {
+    HINTERNET session,connection,request;
+} HTTP;
+
+/**
+ * @brief      Ask for a page, and wait for the answer's headers.
+ *
+ * @param[in]  url    http:// or https://
+ * @param      error  Set if it can't be opened
+ *
+ * @return     It, or NULL
+ */
+void *NETHttpOpen(const char *url,int *error) {
+    *error = NETERR_OTHER;
+    wchar_t wide[URL_SIZE],host[256],path[URL_SIZE];
+    if (MultiByteToWideChar(CP_UTF8,0,url,-1,wide,URL_SIZE) == 0) return NULL;
+    URL_COMPONENTS parts = { .dwStructSize = sizeof(URL_COMPONENTS),
+                             .lpszHostName = host,.dwHostNameLength = 256,
+                             .lpszUrlPath = path,.dwUrlPathLength = URL_SIZE };     // (Which includes any ?...)
+    if (!WinHttpCrackUrl(wide,0,0,&parts)) return NULL;
+    HTTP *h = calloc(1,sizeof(HTTP));
+    if (h == NULL) return NULL;
+
+    h->session = WinHttpOpen(USER_AGENT,WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0);
+    if (h->session != NULL) {
+        WinHttpSetTimeouts(h->session,NET_TIMEOUT,NET_TIMEOUT,NET_TIMEOUT,NET_TIMEOUT);
+        h->connection = WinHttpConnect(h->session,host,parts.nPort,0);
+    }
+    if (h->connection != NULL) {
+        h->request = WinHttpOpenRequest(h->connection,L"GET",path[0] == 0 ? L"/" : path,NULL,WINHTTP_NO_REFERER,
+                        WINHTTP_DEFAULT_ACCEPT_TYPES,parts.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
+    }
+    DWORD status = 0,size = sizeof(status);
+    if (h->request != NULL && WinHttpSendRequest(h->request,WINHTTP_NO_ADDITIONAL_HEADERS,0,WINHTTP_NO_REQUEST_DATA,0,0,0)
+                           && WinHttpReceiveResponse(h->request,NULL)) {            // (It follows redirections.)
+        WinHttpQueryHeaders(h->request,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,
+                                        WINHTTP_HEADER_NAME_BY_INDEX,&status,&size,WINHTTP_NO_HEADER_INDEX);
+    }
+    if (status == 200) { *error = 0;return h; }
+    if (status == 404) *error = NETERR_NOTFOUND;
+    NETHttpClose(h);
+    return NULL;
+}
+
+/**
+ * @brief      Read some of it : all that is asked for, unless it ends or the server is slow.
+ *
+ * @return     How much, 0 at the end, or an error
+ */
+int NETHttpRead(void *handle,uint8_t *data,int size) {
+    HTTP *h = handle;
+    int done = 0;
+    while (done < size) {
+        DWORD count = 0;
+        if (!WinHttpReadData(h->request,data + done,size - done,&count)) return (done == 0) ? NETERR_OTHER : done;
+        if (count == 0) break;                                                      // The end
+        done += count;
+    }
+    return done;
+}
+
+void NETHttpClose(void *handle) {
+    HTTP *h = handle;
+    if (h->request != NULL) WinHttpCloseHandle(h->request);
+    if (h->connection != NULL) WinHttpCloseHandle(h->connection);
+    if (h->session != NULL) WinHttpCloseHandle(h->session);
+    free(h);
 }
 
 #else

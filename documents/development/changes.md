@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 25th December 2026 : Windows has the network
+
+- **`http://` and `https://` work on Windows**, through its own WinHTTP (`source/runtime/source/network/http.c`). Its version had no way to fetch a cycle, as there is no libcurl in it.
+
 ## 25th December 2026 : the reference design
 
 It now follows `common/reference.md`. No program's picture, memory or sound changed (`../validation.md`).

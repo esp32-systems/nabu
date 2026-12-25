@@ -11,7 +11,7 @@ Both need the internet, unless the software they load is on the storage (see "Wi
 
 ## What you need
 
-- The source, and the tools to build it : CMake, a C compiler, SDL3 and libcurl for the PC ; PlatformIO for the board. The makefiles are in `source/environment`.
+- The source, and the tools to build it : CMake, a C compiler, SDL3 and libcurl for the PC (Windows has its own) ; PlatformIO for the board. The makefiles are in `source/environment`.
 - The 4K ROM. `roms.md` says which it is, and where it goes. It isn't included.
 
 `install.md` has how to install a ready made version instead.
