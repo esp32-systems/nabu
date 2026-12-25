@@ -18,7 +18,3 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 - Compare the adaptor with a real Internet Adapter, byte for byte.
 - The rest of RetroNET : the adaptor's own TCP server, plugins, NHACP.
 - The 8K ROMs.
-
-## For the owner
-
-- **The ROM is still in older commits**, which are on Codeberg. See `development/sources.md`.

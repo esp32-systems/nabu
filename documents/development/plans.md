@@ -18,7 +18,7 @@ The owner asked for each system to be brought up to `common/reference.md`.
 
 ### Put off till later
 
-- **What should be done about the ROM in the history ?** It is on Codeberg already. A new repository, starting from this commit, would be the simplest. Nothing has been rewritten or pushed.
+- **The ROM** came out of the whole history on 25th December 2026. Nothing else is put off.
 - **The Aquarius+'s Z80 could have `Z80_LDHH()` too**, so that they stay the same. That is another project, so it wasn't changed.
 
 ---

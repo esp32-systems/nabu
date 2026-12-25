@@ -40,4 +40,4 @@ From cloud.nabu.ca : cycles 1 and 2 (the menus, World of Games, Circus Charlie, 
 ## The licence, and what may be published
 
 - **MIT** (`LICENSE`), with the parts by others in `NOTICE`. No code is from MAME or any other emulator.
-- **The ROM was committed until 25th December 2026** (`documents/roms/nabupc-u53-90020060-reva-2732.bin`), and built in as C. It is still in older commits, and those are on Codeberg. Taking it out means rewriting the history, or a new repository, and is for the owner to decide.
+- **The ROM was committed until 25th December 2026** (`documents/roms/nabupc-u53-90020060-reva-2732.bin`), and built in as C. It came out of the whole history on 25th December 2026.
