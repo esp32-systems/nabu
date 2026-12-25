@@ -17,7 +17,7 @@
 #
 import glob,os,shutil,subprocess,sys,tempfile
 
-REPOSITORY = "esp32-systems/nabu-emulator"
+REPOSITORY = "esp32-systems/nabu"
 NAME = "nabu-board"
 
 def Esptool():
