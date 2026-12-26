@@ -45,6 +45,7 @@
 //      year, 1984 : the NABU's software knows no other), month, day, hour, minute, second.
 //
 
+#include "storage_module.h"
 #include "adaptor_local.h"
 #include <time.h>
 
@@ -299,6 +300,7 @@ static void _TimePacket(ADPPACKET *p) {
  * @return     false if there is no such packet.
  */
 bool ADPGetPacket(uint32_t segment,int packet,ADPPACKET *p) {
+    STGLoading();
     if (segment == ADP_TIME_SEGMENT) {
         if (packet != 0) return false;
         _TimePacket(p);return true;
