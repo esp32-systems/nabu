@@ -4,7 +4,7 @@ Newest first.
 
 ## 28th December 2026 : version 1.2
 
-- **Shift-Pause goes to the launcher's menu**, on a board that has the launcher.
+- **Shift-Pause goes to the launcher's menu**, and so does Ctrl-Alt-AltGr with Shift, on a board that has the launcher.
 
 ## 26th December 2026 : version 1.1
 
