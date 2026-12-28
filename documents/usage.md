@@ -179,3 +179,7 @@ python3 source/scripts/control.py type '4{go}'
 ## A real Internet Adapter
 
 `-adaptor host:port` (the PC only) sends the NABU's bytes to a real Internet Adapter, or nabud, set up to listen on TCP (port 5816 is usual), instead of the built-in one. With `-hccalog` the two can be compared byte for byte.
+
+## The launcher
+
+On a board with the launcher, which keeps several systems in its flash, **Shift-Pause goes to the launcher's menu**. The machine is stopped at once, as when the board is reset. Without the launcher it does nothing.

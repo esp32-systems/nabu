@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 28th December 2026 : version 1.2
+
+- **Shift-Pause goes to the launcher's menu**, on a board that has the launcher.
+
 ## 26th December 2026 : version 1.1
 
 - **The board's green LED flashes while something loads.**
