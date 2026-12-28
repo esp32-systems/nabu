@@ -106,10 +106,10 @@ void TMSWrite(int port,uint8_t data) {
         return;
     }
     latched = false;
-    if (data & 0x80) {                                                              // Register write
+    address = ((data & 0x3F) << 8) | latch;                                         // The address, even if it is for a register.
+    if (data & 0x80) {
         reg[data & 7] = latch;
-    } else {                                                                        // VRAM address
-        address = ((data & 0x3F) << 8) | latch;
+    } else {
         if ((data & 0x40) == 0) {                                                   // For reading : fill the buffer.
             readAhead = vram[address];
             address = (address + 1) & (TMS_VRAM_SIZE - 1);
@@ -173,11 +173,11 @@ static void _GraphicsI(int line,uint8_t *p) {
 /**
  * @brief      Graphics II : each third of the screen has its own 256 patterns and their
  *             colours (a colour byte for each pattern line). R3 and R4's low bits mask the
- *             tables, as on the real chip.
+ *             tables, as on the real chip, and R3's lowest five the patterns too.
  */
 static void _GraphicsII(int line,uint8_t *p) {
     uint16_t names = (reg[2] & 0x0F) << 10;
-    uint16_t patternBase = (reg[4] & 0x04) << 11,patternMask = ((reg[4] & 0x03) << 11) | 0x7FF;
+    uint16_t patternBase = (reg[4] & 0x04) << 11,patternMask = ((reg[4] & 0x03) << 11) | ((reg[3] & 0x1F) << 6) | 0x3F;
     uint16_t colourBase = (reg[3] & 0x80) << 6,colourMask = ((reg[3] & 0x7F) << 6) | 0x3F;
     const uint8_t *row = vram + names + (line >> 3) * 32;
     int third = (line >> 6) << 8;
