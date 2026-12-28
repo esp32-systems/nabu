@@ -2,7 +2,7 @@
 
 Newest first.
 
-## Not released yet
+## 28th December 2026 : version 1.3
 
 - **On the SD card, everything is in `/nabu`** : the ROMs in `/nabu/system`, which were in `/roms/nabu`. Move yours, or it won't find them.
 - **The debugger's keys are the same in every one of these emulators.** Up and Down move its memory, and Escape runs it. They are all in `documents/usage.md`.
