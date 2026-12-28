@@ -2,9 +2,18 @@
 
 Newest first.
 
+## Not released yet
+
+- **The debugger's keys are the same in every one of these emulators.** Up and Down move its memory, and Escape runs it. They are all in `documents/usage.md`.
+- **The debugger's cycles are those since the frame began**, in decimal.
+- **The debugger's names are green and its values cyan**, in columns. The last bytes on the HCCA and the last segment are no longer shown.
+- **Writing one of the video chip's registers moves its memory address too**, as the real one has one place for both.
+- **In the bitmap mode, the video chip's register 3 masks the patterns as well as the colours**, as in the real one.
+
 ## 28th December 2026 : version 1.2
 
 - **Shift-Pause goes to the launcher's menu**, and so does Ctrl-Alt-AltGr with Shift, on a board that has the launcher.
+- **`control.py` is the same in every one of these emulators.** What is only for this one is in `machine.py`, beside it. All the commands are in `documents/control.md`. Some have changed : `load <file>`, for one on the storage, is `start`, `run` takes its frames in decimal. It can `try` a file from the PC, and `shot` takes PNG or PPM.
 
 ## 26th December 2026 : version 1.1
 

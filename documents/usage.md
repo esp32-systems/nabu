@@ -140,11 +140,11 @@ The PC keyboard is the NABU's keyboard. Return is GO ; the arrow keys, Page Up a
 
 ## The debugger
 
-Scroll Lock stops the Z80 and shows the debugger : the code around PC, the registers, memory, and three lines for the NABU : the control port, the interrupt mask and status, the VDP's status, the last key code, the memory map (whether the ROM is in), the last byte each way on the HCCA, and the last segment asked for.
+Scroll Lock stops the Z80 and shows the debugger : the code around PC, the registers, memory, and for the NABU the control port (CTL), the interrupt mask (MSK) and status (ST), the VDP's status (VD), the last key code (KY), and whether the ROM or RAM is at 0000. CY is the cycles since the frame began.
 
 | Key | |
 | --- | --- |
-| F5, Scroll Lock | Run (until Scroll Lock or a breakpoint) |
+| F5, Escape, Scroll Lock | Run (until Scroll Lock or a breakpoint) |
 | F7 | Step one instruction |
 | F8 | Step over |
 | F9 | Set a breakpoint at the code address |
@@ -157,23 +157,13 @@ Scroll Lock stops the Z80 and shows the debugger : the code around PC, the regis
 
 ## Controlling it from the PC
 
-`source/scripts/control.py` controls the emulator, on the board over its USB-C cable or on the PC (`-r`, with the emulator started with `-control`). Run it alone for all the commands.
-
-| Command | |
-| --- | --- |
-| `ls`, `get`, `put`, `rm`, `mv`, `mkdir` | Files on the SD card |
-| `roms` | Put the ROM on the SD card |
-| `load <file>`, `channel [name]` | Run a program ; show or change the channel |
-| `type <text>`, `key <keys>` | Type on the NABU's keyboard ; press keys on the PC's, for the menu |
-| `menu`, `shot [file]` | What the menu shows ; save the display, as a PNG file |
-| `reset`, `pause`, `resume`, `run <frames>`, `speed [n]` | |
-| `regs`, `peek`, `poke` | The Z80's registers, and memory |
-| `bench`, `cores` | How fast it goes, and what each core is doing |
+| Up, Down | The memory, a screenful back or on |
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
 
 ```
-python3 source/scripts/control.py put snake.nabu nabu/programs/
-python3 source/scripts/control.py load /nabu/programs/snake.nabu
-python3 source/scripts/control.py type '4{go}'
+control.py try snake.nabu   copy a program to the SD card, and run it
+control.py type '4{go}'     type
+control.py shot             save the display, as shot.png
 ```
 
 ## A real Internet Adapter

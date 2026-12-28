@@ -207,19 +207,16 @@ void NABUPoke(uint16_t address,uint8_t data) {
  * @brief      The machine's lines on the debugger's screen. (The LEDs are on the NABU's
  *             screen, and the VDP's registers can be seen in its picture.)
  */
-static void _DebugInfo(int line,char *buffer) {                                     // (17, 17 and 40 characters.)
+static void _DebugInfo(int line,char *buffer) {
     switch (line) {
-        case 0:                                                                     // Control port, interrupt mask
-            sprintf(buffer,"CTL%02X MSK%02X ST%02X",control,AYGetRegister(14),portB);   // (port A), status (port B).
-            break;
-        case 1:                                                                     // VDP status, the last byte the
-            sprintf(buffer,"VDP%02X KEY%02X",TMSGetStatus(),NABUKeyboardLast());    // keyboard sent.
-            break;
-        case 2:                                                                     // The memory map, the last HCCA
-            sprintf(buffer,"%s  HCCA >%02X <%02X  SEG %06X",                        // bytes out and in, the last
-                (control & 1) ? "RAM 0000-FFFF" : "ROM 0000-0FFF",                    // segment asked for.
-                HCCALastByte(true),HCCALastByte(false),(unsigned)ADPGetLastSegment());
-            break;
+        case 0:                                                                     // Control port, status (port B)
+            sprintf(buffer,"CTL\t%02X\tST\t%02X",control,portB);break;
+        case 1:                                                                     // Interrupt mask (port A), VDP status
+            sprintf(buffer,"MSK\t%02X\tVD\t%02X",AYGetRegister(14),TMSGetStatus());break;
+        case 2:                                                                     // The last byte the keyboard sent,
+            sprintf(buffer,"KY\t%02X",NABUKeyboardLast());break;
+        case 3:                                                                     // and what is at $0000
+            strcpy(buffer,(control & 1) ? "00\tRAM" : "00\tROM");break;
         default:
             buffer[0] = '\0';break;
     }
@@ -321,6 +318,7 @@ void NABURunFrame(bool draw) {
             if (done == 0) break;                                                   // (The debugger : stopped.)
             cyclesOver += done;nabuTStates += done;
         }
+    DBGNewFrame();
         cyclesOver -= NABU_LINE_CYCLES;
         if (cyclesOver < 0) cyclesOver = 0;
         uint64_t t1 = COMClockMicroseconds();
