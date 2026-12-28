@@ -5,6 +5,7 @@ Newest first.
 ## 28th December 2026 : version 1.3
 
 - **On the SD card, everything is in `/nabu`** : the ROMs in `/nabu/system`, which were in `/roms/nabu`. Move yours, or it won't find them.
+- **The menu's lists start in `/nabu`**, if it is there and nothing has been chosen yet, and not at the top of the card. `quickload.nabu` is looked for there too.
 - **The debugger's keys are the same in every one of these emulators.** Up and Down move its memory, and Escape runs it. They are all in `documents/usage.md`.
 - **The debugger's cycles are those since the frame began**, in decimal.
 - **The debugger's names are green and its values cyan**, in columns. The last bytes on the HCCA and the last segment are no longer shown.

@@ -130,7 +130,7 @@ All but the first and third are kept, in `nabu.cfg` (on the SD card, in `/nabu`)
 | --- | --- |
 | `nabu/system/` | The ROM. (Beside the program on the PC, `roms/nabu/`) |
 | `nabu.cfg`, on the SD card in `nabu/` | The settings |
-| `quickload.nabu` | If it is there when the emulator starts, it is loaded and run instead of the ROM's start |
+| `quickload.nabu`, on the SD card in `nabu/` | If it is there when the emulator starts, it is loaded and run instead of the ROM's start |
 | `nabu/programs/` | `.nabu` programs. The menu's list starts here |
 | `nabu/store/` | The files that NABU programs keep through RetroNET (`PRINTER.TXT` holds what is printed) |
 | `nabu/segments/<channel>/` | Segments for a channel, used before the internet's : `XXXXXX.pak` (as cloud.nabu.ca has them) or `XXXXXX.nabu` |

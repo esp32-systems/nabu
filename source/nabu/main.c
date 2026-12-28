@@ -49,6 +49,15 @@
 #include "z80_debugger.h"
 #endif
 
+//
+//      Where quickload.nabu is : on the board, in the computer's own directory.
+//
+#ifdef RUNTIME
+#define HOME            ""
+#else
+#define HOME            "/nabu"
+#endif
+
 static ROMFILE romFiles[] = {                                                       // In /nabu/system
     { "nabu4k.rom",NABU_ROM_SIZE,false,NULL },
     { "nabu8k.rom",NABU_LARGE_ROM_SIZE,true,NULL },                                 // It needn't be there
@@ -191,8 +200,8 @@ static void _AdaptorChanged(void) { saveWanted = true; }
  */
 static void _Quickload(void) {
     if (loadFile != NULL) { NABUQuickloadFile(loadFile);return; }
-    int32_t h = STGIsAvailable() ? FSOpen("/quickload.nabu") : -1;
-    if (h >= 0) { FSClose(h);NABUQuickloadFile("/quickload.nabu"); }
+    int32_t h = STGIsAvailable() ? FSOpen(HOME "/quickload.nabu") : -1;
+    if (h >= 0) { FSClose(h);NABUQuickloadFile(HOME "/quickload.nabu"); }
 }
 
 /**

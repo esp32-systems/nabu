@@ -88,6 +88,14 @@ static char shown[ROWS][COLUMNS];                                               
 static bool shownLit[ROWS];                                                         // and the row that is chosen
 static bool drawBox = true;                                                         // None of it is
 
+/**
+ * @brief      A list that would start at the top of the storage starts in the computer's own directory, if there is one.
+ */
+static void _StartAtHome(void) {
+    FSOBJECTINFO info;
+    if (strcmp(directory,"/") == 0 && FSStatus("/nabu",&info) >= 0 && info.isDirectory) strcpy(directory,"/nabu");
+}
+
 // *******************************************************************************************
 //
 //                                      What it can do
@@ -263,6 +271,7 @@ static void _BrowsePrograms(void) {
     if (!_MakeRoom()) return;
     int32_t h = FSOpenDirectory(directory);
     if (h < 0) strcpy(directory,"/"); else FSCloseDirectory(h);                     // (It isn't there.)
+    _StartAtHome();
     browsing = programs = true;
     _ReadDirectory();
 }
