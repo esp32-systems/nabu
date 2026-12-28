@@ -61,7 +61,9 @@ static uint8_t intLines;                                                        
 static uint8_t portB;                                                               // The status the PSG's port B reads
 uint64_t nabuTimeCPU,nabuTimeOther,nabuTStates;
 static uint32_t frameCount = 0;
-static const uint8_t *nabuRom;                                                      // 4K
+static const uint8_t *nabuRom;                                                      // The one that is in it, and
+static const uint8_t *smallRom,*largeRom = NULL;                                    // the 4K one, and the 8K one if there is one
+static bool useLarge = false;                                                       // Which it is, from the next reset
 static const uint8_t *codePages[16];                                                // Where each 4K is read, less its address
 static uint8_t irqVector;                                                           // An interrupt's, low byte
 static bool breakAtLDHH = true;
@@ -73,6 +75,19 @@ static bool breakAtLDHH = true;
 // *******************************************************************************************
 
 static inline uint8_t _Read(uint16_t a) { return codePages[a >> 12][a]; }
+
+/**
+ * @brief      Show the ROM, or the memory under it. The 8K one has the next 4K too.
+ */
+static void _MapROM(bool on) {
+    codePages[0] = on ? nabuRom : ram;
+    if (nabuRom == largeRom) codePages[1] = on ? nabuRom : ram;                     // (Each is read less its address.)
+}
+
+void NABUGiveLargeROM(const uint8_t *rom) { largeRom = rom; }
+bool NABUHasLargeROM(void) { return largeRom != NULL; }
+void NABUSetLargeROM(int on) { useLarge = (on != 0); }
+int NABUGetLargeROM(void) { return useLarge && largeRom != NULL; }
 
 static inline void _Write(uint16_t a,uint8_t d) {
     ram[a] = d;
@@ -87,7 +102,7 @@ static void _SetControl(uint8_t d) {
                                         (d & 0x08) ? 'G' : '-',(d & 0x10) ? 'R' : '-',(d & 0x20) ? 'Y' : '-',z80.pc);
     #endif
     control = d;
-    codePages[0] = (d & 1) ? ram : nabuRom;
+    _MapROM((d & 1) == 0);
 }
 
 /**
@@ -241,7 +256,7 @@ static void _DebugReset(void) {
  * @return     false if there isn't the memory.
  */
 bool NABUInitialise(const uint8_t *rom) {
-    nabuRom = rom;
+    smallRom = nabuRom = rom;
     ram = (uint8_t *)malloc(0x10000);                                               // (Internal RAM, if there is room.)
     if (ram == NULL) return false;
     memset(ram,0,0x10000);
@@ -267,7 +282,9 @@ void NABUReset(void) {
     TMSReset();
     AYReset();
     NABUKeyboardReset();
-    control = 0;codePages[0] = nabuRom;
+    control = 0;
+    nabuRom = (useLarge && largeRom != NULL) ? largeRom : smallRom;
+    codePages[1] = ram;_MapROM(true);
     ADPReset();                                                                     // The adaptor starts again,
     HCCAReset();                                                                    // and what it had sent goes.
     intLines = 0;                                                                   // (Option cards : none.)
@@ -301,6 +318,7 @@ static int _DisplayRow(int line) {
  */
 void NABURunFrame(bool draw) {
     #ifdef CPU_DEBUGGER
+    DBGNewFrame();
     static bool wasShowing = false;                                                 // Not over the debugger : all
     bool showing = DBGIsShowing();                                                  // drawn again when it goes.
     if (wasShowing && !showing) NABURedrawAll();
@@ -318,7 +336,6 @@ void NABURunFrame(bool draw) {
             if (done == 0) break;                                                   // (The debugger : stopped.)
             cyclesOver += done;nabuTStates += done;
         }
-    DBGNewFrame();
         cyclesOver -= NABU_LINE_CYCLES;
         if (cyclesOver < 0) cyclesOver = 0;
         uint64_t t1 = COMClockMicroseconds();

@@ -3,6 +3,9 @@
   -cycle <n>          cloud.nabu.ca cycle 1-4 for segments (0 : none ; default 2)
   -adaptor <host:port>  use a real adaptor there, instead of the built-in one
   -hccalog <file>     log the HCCA's bytes, both ways, to a file
+  -quick <0 or 1>     programs load as fast as the NABU can take them
+  -server <port>      others can connect to the NABU by TCP, at this port (0 : off)
+  -rom <4 or 8>       which ROM : 8 is nabu8k.rom
   -speed <n>          run at n times the speed (1-16) ; 0, or max, is flat out
   -type <text>        type text on the NABU keyboard (\r is GO, \xNN any byte,
                       \w wait half a second)

@@ -9,10 +9,13 @@ Newest first.
 - **The debugger's names are green and its values cyan**, in columns. The last bytes on the HCCA and the last segment are no longer shown.
 - **Writing one of the video chip's registers moves its memory address too**, as the real one has one place for both.
 - **In the bitmap mode, the video chip's register 3 masks the patterns as well as the colours**, as in the real one.
+- **An 8K ROM can be used**, if there is a `nabu8k.rom` beside the 4K one. "ROM" in the menu chooses, from the next reset, and so does `-rom 8`. It hasn't been tried with a real one.
+- **Programs can load quickly** : "Programs load" in the menu, or `-quick 1`. A byte is then ready as soon as the one before has been read. It helps programs that read faster than the link's 111,860 baud (8K took 0.37 seconds, not 0.79), but the start of cycle 2 is only 2% sooner, as the ROM itself takes longer than that over each byte.
 - **The Internet Adapter has NHACP** (version 0.1), with files, directories, web pages and the date.
 - **It has its server**, so that others can connect to the NABU by TCP : "Server" in the menu, or `-server <port>`. It is off until then.
 - **It has directories, a file's size can be changed, and it gives a name's address and the room on the disk.**
 - **A download that fails is tried three times** before the adaptor says that the segment doesn't exist.
+- **A byte that the NABU sends isn't lost if the adaptor is busy** : the link says that it isn't ready.
 
 ## 28th December 2026 : version 1.2
 

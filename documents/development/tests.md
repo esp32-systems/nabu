@@ -3,6 +3,7 @@
 | Test | |
 | --- | --- |
 | `make -C source/tests/z80test` | The LD H,H break, ZEXDOC and ZEXALL. A minute and a half |
+| `python3 source/tests/adaptor/run.py` | The adaptor : NHACP, its server, directories, names, and a page that has moved, at the link's real speed and quickly. Half a minute. It needs `build/nabu` and its ROM, but no internet |
 | `make -C source/tests/aytest` | The sound chip's pitch, and two envelopes |
 
 To see that a change has altered nothing, run some programs before and after, and compare the files :

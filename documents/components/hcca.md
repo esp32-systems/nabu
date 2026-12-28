@@ -30,6 +30,8 @@ HCCAAdaptorClear();                         // Drop what the NABU sent (a reset)
 ## Details
 
 - A byte takes 320 Z80 cycles each way (10 bits at 111,860 baud), in the NABU's time : so loading is as fast as on a real NABU, and faster flat out.
+- `HCCASetQuick(1)` has the next byte ready as soon as the last is read, and the transmitter always empty (`-quick`, and the menu).
+- The transmitter is also busy while the ring to the adaptor is full, so no byte is lost.
 - Two rings of 8192 bytes, one each way, with a single reader and a single writer each, so the emulation and the adaptor's task need no lock.
 
 ## Files

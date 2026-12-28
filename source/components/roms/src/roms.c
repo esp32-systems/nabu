@@ -108,6 +108,7 @@ bool ROMLoad(const char *machine,ROMFILE *roms,void (*idle)(void)) {
         int missing = 0,row = 2;
         for (int i = 0;roms[i].name != NULL;i++) {
             problems[i] = (roms[i].data == NULL) ? _LoadOne(machine,&roms[i]) : NULL;
+            if (problems[i] != NULL && roms[i].isOptional) problems[i] = NULL;
             if (problems[i] != NULL) missing++;
         }
         if (missing == 0) {

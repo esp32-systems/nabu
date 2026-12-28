@@ -20,8 +20,11 @@
 //      speed data, and none is lost (a real TR1863 would overrun : the adaptor waits for the
 //      NABU's acknowledgements, so this does not change what programs see).
 //
+//      Quickly : the next byte is there as soon as the last has been read, and the transmitter is
+//      never busy. Nothing is lost, as a byte still waits until the last one has been read.
+//
 //      Sent : a byte written goes into the ring at once, and the transmitter is busy (not
-//      empty) for a byte's time.
+//      empty) for a byte's time. It is also busy while the ring is full, so none is lost.
 //
 
 #include "hcca_module.h"
@@ -69,6 +72,7 @@ static RING toNabu,toAdaptor;
 static uint8_t received;
 static bool receivedReady;
 static int receiveClock;                                                            // Cycles since the last arrived.
+static bool quick = false;                                                          // Bytes come as fast as they are read
 static int transmitClock;                                                           // Cycles until the transmitter is empty.
 
 static bool _RingWrite(RING *r,uint8_t b) {
@@ -80,12 +84,21 @@ static bool _RingWrite(RING *r,uint8_t b) {
     return true;
 }
 
+static bool _RingIsFull(RING *r) {                                                  // (It can be, if the adaptor is waiting for something.)
+    return (__atomic_load_n(&r->head,__ATOMIC_RELAXED) + 1) % RING_SIZE == __atomic_load_n(&r->tail,__ATOMIC_ACQUIRE);
+}
+
 static int _RingRead(RING *r) {
     uint32_t tail = __atomic_load_n(&r->tail,__ATOMIC_RELAXED);
     if (tail == __atomic_load_n(&r->head,__ATOMIC_ACQUIRE)) return -1;
     uint8_t b = r->data[tail];
     __atomic_store_n(&r->tail,(tail + 1) % RING_SIZE,__ATOMIC_RELEASE);
     return b;
+}
+
+static void _Take(void) {                                                           // The next, if there is one
+    int b = _RingRead(&toNabu);
+    if (b >= 0) { received = b;receivedReady = true;_Log(2,b); }
 }
 
 /**
@@ -101,6 +114,7 @@ void HCCAReset(void) {
 void HCCARun(int cycles) {
     if (transmitClock > 0) transmitClock -= cycles;
     receiveClock += cycles;
+    if (quick) { transmitClock = 0;if (!receivedReady) _Take(); }
     if (receiveClock >= HCCA_BYTE_CYCLES) {
         if (!receivedReady) {
             int b = _RingRead(&toNabu);
@@ -111,18 +125,23 @@ void HCCARun(int cycles) {
 }
 
 uint8_t HCCARead(void) {
+    const uint8_t b = received;
     receivedReady = false;
-    return received;
+    if (quick) _Take();
+    return b;
 }
+
+void HCCASetQuick(int on) { quick = (on != 0); }
+int HCCAGetQuick(void) { return quick; }
 
 void HCCAWrite(uint8_t byte) {
     _Log(1,byte);
     _RingWrite(&toAdaptor,byte);
-    transmitClock = HCCA_BYTE_CYCLES;
+    transmitClock = quick ? 0 : HCCA_BYTE_CYCLES;
 }
 
 bool HCCAReceiveReady(void) { return receivedReady; }
-bool HCCATransmitEmpty(void) { return transmitClock <= 0; }
+bool HCCATransmitEmpty(void) { return transmitClock <= 0 && !_RingIsFull(&toAdaptor); }
 
 int HCCAAdaptorRead(void) { return _RingRead(&toAdaptor); }
 bool HCCAAdaptorWrite(uint8_t byte) { return _RingWrite(&toNabu,byte); }

@@ -4,7 +4,7 @@ The aim is an emulation that runs the NABU's software, from the original network
 
 ## The machine
 
-- **The ROM** : the 4K RevA ROM only. The 8K ROMs (RevB, and the later ones with a floppy disk boot) are not used.
+- **The ROM** : the 4K RevA ROM, or an 8K one (`nabu8k.rom`). No real 8K ROM has been tried, only one made for a test, and there is no floppy disk controller for those that start from a disk.
 - **Memory** : 64K of RAM, with the ROM over $0000-$0FFF until bit 0 of the control port is set. ROM can't be written.
 - **No** floppy disk controller, so no CP/M from disk ; no option cards (printer, modem, the expansion slots) ; no cassette. The NABU is network only.
 - **The control port** ($00) : the ROM switch and the three LEDs (drawn in the display's bottom right corner). The video switch (bit 1) and the printer strobe (bit 2) do nothing ; there is no printer port ($B0).
@@ -44,8 +44,8 @@ The aim is an emulation that runs the NABU's software, from the original network
 
 ## The HCCA and the adaptor
 
-- The HCCA runs at its real speed (111,860 baud, a byte every 320 Z80 cycles). A large program takes as long to load as it did on a NABU on an Internet Adapter.
-- The built-in Internet Adapter does the network adaptor's boot protocol and RetroNET (`documents/adaptor.md`) : the file store, the TCP client, the catalogue, news, weather, the date and time, and choosing a channel. **Not done** : the adaptor's own TCP server (D5h-D8h answer "no clients"), multiplayer games (EFh is answered "offline", so Crypt Raiders and the Multiplayer category say they cannot connect ; nabu.ca's server protocol is not published), plugins (F2h : none are found), speech and the audio recorder (F0h, F1h : answered "unsupported", as there is no microphone), CP/M drives (DEh, DFh answer with a message), NHACP, and programs that expect a service on the adaptor's own PC (NABU News, at 127.0.0.1:2323 ; RSHELL).
+- The HCCA runs at its real speed (111,860 baud, a byte every 320 Z80 cycles), unless "Programs load" is "Quickly". That was tried with cycle 2's start only : the bytes were the same. A program that counts the time between bytes may not like it.
+- The built-in Internet Adapter does the network adaptor's boot protocol and RetroNET (`documents/adaptor.md`) : the file store, the TCP client, the catalogue, news, weather, the date and time, and choosing a channel. It also has NHACP 0.1 and the adaptor's own TCP server. **Not done** : multiplayer games (EFh is answered "offline", so Crypt Raiders and the Multiplayer category say they cannot connect ; nabu.ca's server protocol is not published), plugins (F2h : none are found), speech and the audio recorder (F0h, F1h : answered "unsupported", as there is no microphone), CP/M drives (DEh answers with a message), a real ping (EDh always says that there was no reply), the remote shell (EEh is always refused), and programs that expect a service on the adaptor's own PC (NABU News, at 127.0.0.1:2323 ; RSHELL).
 - The version reported is that of the real adaptor whose behaviour this follows (`2026.12.07.00`) ; a newer adaptor is never said to be there.
 - The file store holds open files in memory, so very large files (several megabytes) may not open on the board. File times are always the present time.
 - The weather's icons are this emulator's own drawings, not the real adaptor's.

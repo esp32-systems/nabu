@@ -27,6 +27,8 @@ bool HCCAReceiveReady(void);                                                    
 bool HCCATransmitEmpty(void);                                                       // Ready for another (interrupt 1).
 uint8_t HCCALastByte(bool fromNABU);                                                // (The debugger.)
 void HCCASetLog(const char *fileName);                                              // Log the bytes to a file (NULL : off)
+void HCCASetQuick(int on);                                                          // As fast as the NABU can read them
+int HCCAGetQuick(void);
 //
 //      The adaptor's side (another task : these do not wait).
 //

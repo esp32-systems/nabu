@@ -27,6 +27,11 @@
 
 bool NABUInitialise(const uint8_t *rom);                                            // Set up ; false if no memory. The ROM must stay
 #define NABU_ROM_SIZE       (0x1000)                                                // where it is
+#define NABU_LARGE_ROM_SIZE (0x2000)                                                // The later ones'
+void NABUGiveLargeROM(const uint8_t *rom);                                          // One of those, or NULL. It must stay too
+bool NABUHasLargeROM(void);
+void NABUSetLargeROM(int on);                                                       // Use it, from the next reset
+int NABUGetLargeROM(void);
 void NABUReset(void);                                                               // The reset button (and power on).
 void NABURunFrame(bool draw);                                                       // Run one frame (a 60th of a second).
 uint32_t NABUGetFrameCount(void);                                                   // Frames run since it started

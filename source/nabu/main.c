@@ -21,6 +21,9 @@
 //          -channel <name>     A catalogue program (e.g. WEATHER.NABU) or "cycle N raw"
 //          -cycle <n>          cloud.nabu.ca cycle 1-4 for segments (0 : none ; default 2)
 //          -adaptor <host:port>  Use a real adaptor there, instead of the built-in one
+//          -quick <0 or 1>     Programs load as fast as the NABU can take them
+//          -server <port>      Others can connect to the NABU by it, 0 for none
+//          -rom <4 or 8>       Which ROM : 8 is nabu8k.rom
 //          -hccalog <file>     Log the HCCA's bytes, both ways, to a file
 //          -speed <n>          Run at n times the speed, 1-16 ; 0 (or max) is flat out
 //          -type <text>        Type text on the NABU keyboard (\r is GO, \xNN any byte,
@@ -47,8 +50,9 @@
 #endif
 
 static ROMFILE romFiles[] = {                                                       // In /roms/nabu
-    { "nabu4k.rom",NABU_ROM_SIZE,NULL },
-    { NULL,0,NULL }
+    { "nabu4k.rom",NABU_ROM_SIZE,false,NULL },
+    { "nabu8k.rom",NABU_LARGE_ROM_SIZE,true,NULL },                                 // It needn't be there
+    { NULL,0,false,NULL }
 };
 
 static const char *screenshot = NULL,*dumpFile = NULL,*loadFile = NULL,*typeText = NULL;
@@ -77,6 +81,9 @@ static void _Options(void) {
         if (strcmp(option,"-load") == 0) loadFile = value;
         if (strcmp(option,"-cycle") == 0) ADPSetCycle(atoi(value));
         if (strcmp(option,"-channel") == 0) ADPSetChannel(value);
+        if (strcmp(option,"-quick") == 0) HCCASetQuick(atoi(value));
+        if (strcmp(option,"-server") == 0) ADPSetServerPort(atoi(value));
+        if (strcmp(option,"-rom") == 0) NABUSetLargeROM(atoi(value) == 8);
         if (strcmp(option,"-hccalog") == 0) HCCASetLog(value);
         if (strcmp(option,"-adaptor") == 0 && !ADPSetExternal(value)) LOG("-adaptor needs host:port");
         #ifdef RUNTIME
@@ -204,6 +211,7 @@ int MAINPROGRAM(void) {
     static const CTLMENU menu = { MEN_ROWS,MEN_COLUMNS,MENIsOpen,MENGetSelected,MENGetText };
     CTLSetMenu(&menu);INPInitialise();
     ADPSetSettingsCallback(_AdaptorChanged);
+    NABUGiveLargeROM(romFiles[1].data);
     SETLoad();
     NETInitialise();
     _Options();

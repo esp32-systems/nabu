@@ -20,6 +20,7 @@
 #include <string.h>
 #include "menu.h"
 #include "adaptor_module.h"
+#include "hcca_module.h"
 #include "nabu_module.h"
 #include "network_module.h"
 #include "storage_module.h"
@@ -45,6 +46,9 @@ static const struct {
     { "speed",0,NABU_MAX_SPEED,NABUGetSpeed,NABUSetSpeed },                         // Times real speed, 0 for flat out
     { "network",0,1,_GetNetwork,_SetNetwork },                                      // On
     { "zone",0,NET_ZONES - 1,NETGetZone,NETSetZone },                               // Its number, in clock.c
+    { "quick",0,1,HCCAGetQuick,HCCASetQuick },                                      // Programs load quickly
+    { "server",0,65535,ADPGetServerPort,ADPSetServerPort },                         // Its port, 0 for none
+    { "rom",0,1,NABUGetLargeROM,NABUSetLargeROM },                                  // The 8K one
     { "break",0,1,_GetBreak,_SetBreak }                                             // LD H,H stops in the debugger
 };
 

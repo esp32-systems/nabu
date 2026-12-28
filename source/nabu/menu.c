@@ -30,6 +30,7 @@
 #include "menu.h"
 #include "nabu_module.h"
 #include "adaptor_module.h"
+#include "hcca_module.h"
 #include "ay8910_module.h"
 #include "network_module.h"
 #include "display_module.h"
@@ -134,6 +135,24 @@ static void _Network(char *buffer,int size) {
 static void _ChangeNetwork(int direction) { (void)direction;NETSetOn(!NETIsOn()); }
 static void _Zone(char *buffer,int size) { snprintf(buffer,size,"%s",NETGetZoneName()); }
 static void _ChangeZone(int direction) { NETSetZone((NETGetZone() + direction + NET_ZONES) % NET_ZONES); }
+static void _Quick(char *buffer,int size) { snprintf(buffer,size,"%s",HCCAGetQuick() ? "Quickly" : "As it was"); }
+static void _ChangeQuick(int direction) { (void)direction;HCCASetQuick(!HCCAGetQuick()); }
+static void _ROM(char *buffer,int size) { snprintf(buffer,size,"%s",NABUGetLargeROM() ? "8K" : "4K"); }
+
+static void _ChangeROM(int direction) {
+    (void)direction;
+    if (!NABUHasLargeROM()) { _Say("There is no nabu8k.rom in /roms/nabu");return; }
+    NABUSetLargeROM(!NABUGetLargeROM());
+    _Say("It is used from the next reset");
+}
+
+//
+//      The adaptor's server, that others can connect to the NABU by. 5001 is as good as any.
+//
+static void _ServerPort(char *buffer,int size) {
+    if (ADPGetServerPort() == 0) snprintf(buffer,size,"Off"); else snprintf(buffer,size,"Port %d",ADPGetServerPort());
+}
+static void _ChangeServer(int direction) { (void)direction;ADPSetServerPort(ADPGetServerPort() == 0 ? 5001 : 0); }
 static void _Break(char *buffer,int size) { snprintf(buffer,size,"%s",NABUGetBreak() ? "On" : "Off"); }
 static void _ChangeBreak(int direction) { (void)direction;NABUSetBreak(!NABUGetBreak()); }
 static void _Weather(char *buffer,int size) { snprintf(buffer,size,"%s",ADPGetWeatherLocation()[0] == '\0' ? "Not set" : ADPGetWeatherLocation()); }
@@ -169,7 +188,10 @@ static const ITEM items[] = {
     { "Load a program",NULL,NULL,_BrowsePrograms },
     { NULL,NULL,NULL,NULL },
     { "Speed",_Speed,_ChangeSpeed,NULL },
+    { "Programs load",_Quick,_ChangeQuick,NULL },
+    { "ROM",_ROM,_ChangeROM,NULL },
     { "Network",_Network,_ChangeNetwork,NULL },
+    { "Server",_ServerPort,_ChangeServer,NULL },
     { "Time zone",_Zone,_ChangeZone,NULL },
     { "Weather",_Weather,NULL,_SetWeather },
     { "Stop at LD H,H",_Break,_ChangeBreak,NULL },

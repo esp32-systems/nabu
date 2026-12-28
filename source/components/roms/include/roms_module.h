@@ -21,6 +21,7 @@
 typedef struct {
     const char *name;                                                               // The file. NULL ends the list
     uint32_t size;                                                                  // What it has to be
+    bool isOptional;                                                                // It can do without. Its data is then NULL
     uint8_t *data;                                                                  // It, once it is loaded
 } ROMFILE;
 

@@ -37,6 +37,9 @@ Options go after `ARGS=`, in quotes : `make run ARGS="-channel WEATHER.NABU"`. T
 | `-typeat <n>` | Start typing at frame n (the default is 120, two seconds) |
 | `-adaptor <host:port>` | Use a real Internet Adapter (or nabud) listening there, instead of the built-in one |
 | `-hccalog <file>` | Log every byte between the NABU and the adaptor |
+| `-quick <0 or 1>` | Whether programs load as fast as the NABU can take them |
+| `-server <port>` | Let others connect to the NABU by TCP, at this port. 0 is off |
+| `-rom <4 or 8>` | Which ROM : 8 is `nabu8k.rom` |
 | `-speed <n>` | Run at n times the speed, 1 to 16. 0 or `max` is as fast as it will go |
 | `-control [port]` | Listen for `control.py` on TCP port 6565, or another |
 | `-debug` | Start in the debugger, stopped |
@@ -111,7 +114,10 @@ Print Screen opens it over the display, and the NABU stops until it is closed. U
 | Channel | Choose one : cycles 1 to 4, DJ's Playground, the headless menu, or none. The NABU restarts with it |
 | Load a program | Choose a `.nabu` file on the storage. It is loaded, and runs |
 | Speed | Normal, 2, 4 or 8 times, or Turbo |
+| Programs load | "As it was" is at the real speed of the link to the adaptor. "Quickly" has each byte ready as soon as the NABU has read the last. It helps some programs a lot, but the ROM hardly at all |
+| ROM | 4K, or 8K if there is a `nabu8k.rom`. It changes at the next reset |
 | Network | On or off, and its address, or why it hasn't one |
+| Server | Off, or port 5001 : others can connect to the NABU by it, if the program that is running uses the adaptor's server. Anyone on your network can, so leave it off otherwise |
 | Time zone | For the NABU's clock, and the weather. On the PC it is the PC's |
 | Weather | The place it is for. The NABU's weather program sets it |
 | Stop at LD H,H | Whether that instruction stops in the debugger |
@@ -151,13 +157,13 @@ Scroll Lock stops the Z80 and shows the debugger : the code around PC, the regis
 | F2 | Code address back to PC |
 | F1 | Reset |
 | 0–9, A–F | Type a code address ; with SHIFT or CTRL, the memory address |
+| Up, Down | The memory, a screenful back or on |
 | TAB (held) | Show the NABU's display |
 
 `LD H,H` (byte $64), which does nothing on a Z80, stops in the debugger too, so a program can be stopped where it is wanted. The menu's "Stop at LD H,H" turns this off, for software that uses it.
 
 ## Controlling it from the PC
 
-| Up, Down | The memory, a screenful back or on |
 `source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
 
 ```
