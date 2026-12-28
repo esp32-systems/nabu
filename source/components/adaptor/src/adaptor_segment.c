@@ -113,6 +113,7 @@ static int32_t _Open(uint32_t segment,bool *isPak) {
 //
 // *******************************************************************************************
 
+#define DOWNLOAD_TRIES  (3)
 #define CACHE_ENTRIES   (128)
 #define CACHE_BYTES     (8 * 1024 * 1024)                                           // At most, in all.
 
@@ -210,7 +211,11 @@ static CACHED *_Cloud(uint32_t segment) {
         _Escape(url,sizeof(url),channel);
         if (!_IsProgram()) snprintf(url + strlen(url),sizeof(url) - strlen(url),form == 0 ? "/%06X.pak" : "/%06x.pak",(unsigned)segment);
         uint32_t start = COMClock();
-        if (!ADPHttpAsk(url,&data,&size)) return NULL;
+        int tries = 1;
+        while (!ADPHttpAsk(url,&data,&size)) {                                      // It failed, so try again : the NABU
+            if (tries++ == DOWNLOAD_TRIES || !ADPNetworkIsUp()) return NULL;        // would be told that there isn't one.
+            ADPSleep(500);
+        }
         if (size < (_IsProgram() ? 1 : 18)) {
             free(data);data = NULL;
         } else {

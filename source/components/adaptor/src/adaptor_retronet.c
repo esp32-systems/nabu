@@ -42,6 +42,7 @@ void ADPRetroNETInitialise(void) {
 void ADPRetroNETReset(void) {
     ADPFileReset();
     ADPTCPReset();
+    ADPNHACPReset();
 }
 
 /**
@@ -49,6 +50,7 @@ void ADPRetroNETReset(void) {
  */
 void ADPRetroNETIdle(void) {
     ADPFileIdle();
+    ADPTCPIdle();
 }
 
 /**
@@ -58,7 +60,7 @@ void ADPRetroNETIdle(void) {
  */
 bool ADPRetroNET(uint8_t command) {
     if (scratch == NULL) return false;
-    return ADPFileCommand(command) || ADPTCPCommand(command) || ADPControlCommand(command) ||
+    return ADPNHACPCommand(command) || ADPFileCommand(command) || ADPTCPCommand(command) || ADPControlCommand(command) ||
            ADPMultiplayerCommand(command) || ADPSpeechCommand(command);
 }
 

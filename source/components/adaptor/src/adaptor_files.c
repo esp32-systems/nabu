@@ -22,6 +22,9 @@
 //      Commands with a handle (A4h-A7h, A9h-ACh, B0h, B4h-B6h, DCh-DDh) are given a reply of
 //      the right size if the handle is not open : -1, or nothing to read.
 //
+//      DFh is two things in NABU-LIB : a file's size is changed, with its handle, or a CP/M drive is
+//      copied, with its letter. A handle over 40h isn't likely, so that is what it goes by.
+//
 //      The printer (DAh) and punch (DBh) bytes are added to PRINTER.TXT and PUNCH.TXT in the
 //      store, written as changed files are.
 //
@@ -66,7 +69,7 @@ static HANDLE *printer[2];                                                      
 //
 // *******************************************************************************************
 
-static bool _IsURL(const char *name) {
+bool ADPIsURL(const char *name) {
     return strncasecmp(name,"http://",7) == 0 || strncasecmp(name,"https://",8) == 0;
 }
 
@@ -75,7 +78,7 @@ static bool _IsURL(const char *name) {
  *
  * @return     false if it is not allowed.
  */
-static bool _Path(const char *name,char *path,int size) {
+bool ADPFilePath(const char *name,char *path,int size) {
     if (strncasecmp(name,"FILE:",5) == 0) name += 5;
     if (name[0] != '\0' && name[1] == ':') name += 2;                               // A drive.
     char clean[MAX_PATH];
@@ -131,7 +134,7 @@ static bool _Load(char *path,uint8_t **data,uint32_t *size,uint32_t *capacity) {
 /**
  * @brief      Make the directories a path's file goes in.
  */
-static void _MakeDirectories(const char *path) {
+void ADPMakeDirectories(const char *path) {
     char partial[MAX_PATH];
     for (int i = 0;path[i] != '\0' && i < MAX_PATH - 1;i++) {
         if (path[i] == '/') {
@@ -142,7 +145,7 @@ static void _MakeDirectories(const char *path) {
 }
 
 static bool _Save(char *path,const uint8_t *data,uint32_t size) {
-    _MakeDirectories(path);
+    ADPMakeDirectories(path);
     if (FSCreate(path) < 0) { LOG("Adaptor : cannot create %s",path);return false; }
     int32_t h = FSOpen(path);
     if (h < 0) return false;
@@ -177,7 +180,7 @@ static void _Flush(HANDLE *h) {
     h->dirty = false;
 }
 
-static void _FlushAll(void) {
+void ADPFileFlush(void) {
     for (int i = 0;i < HANDLES;i++) if (handles[i] != NULL) _Flush(handles[i]);
     for (int i = 0;i < 2;i++) if (printer[i] != NULL) _Flush(printer[i]);
 }
@@ -235,7 +238,7 @@ static void _Print(int n,uint8_t c) {
     if (printer[n] == NULL) {                                                       // Open it the first time.
         HANDLE *h = calloc(1,sizeof(HANDLE));
         if (h == NULL) return;
-        _Path(n == 0 ? "PRINTER.TXT" : "PUNCH.TXT",h->path,sizeof(h->path));
+        ADPFilePath(n == 0 ? "PRINTER.TXT" : "PUNCH.TXT",h->path,sizeof(h->path));
         _Load(h->path,&h->data,&h->size,&h->capacity);
         printer[n] = h;
     }
@@ -289,12 +292,12 @@ static void _SendDetails(int32_t size,const char *pathOrName) {
 /**
  * @brief      Wildcard match (* and ?), case ignored.
  */
-static bool _Match(const char *pattern,const char *name) {
+bool ADPFileMatch(const char *pattern,const char *name) {
     if (*pattern == '\0') return *name == '\0';
-    if (*pattern == '*') return _Match(pattern + 1,name) || (*name != '\0' && _Match(pattern,name + 1));
+    if (*pattern == '*') return ADPFileMatch(pattern + 1,name) || (*name != '\0' && ADPFileMatch(pattern,name + 1));
     if (*name == '\0') return false;
     if (*pattern != '?' && toupper((unsigned char)*pattern) != toupper((unsigned char)*name)) return false;
-    return _Match(pattern + 1,name + 1);
+    return ADPFileMatch(pattern + 1,name + 1);
 }
 
 /**
@@ -312,7 +315,7 @@ static int _List(char *path,const char *wildcard,uint8_t flags) {
         FSOBJECTINFO info;
         while (listCount < MAX_LIST && FSReadDirectory(d,&info) >= 0) {
             if (info.name[0] == '.' || info.isDirectory != (pass == 0)) continue;
-            if (!_Match(wildcard,info.name)) continue;
+            if (!ADPFileMatch(wildcard,info.name)) continue;
             LISTED *l = &list[listCount++];
             l->isDirectory = info.isDirectory;l->size = info.size;
             memcpy(l->name,info.name,64);l->name[64] = '\0';
@@ -366,19 +369,19 @@ static void _Open(void) {
     ADPGetString(name,sizeof(name));
     ADPGet16();                                                                     // Flags : files can always be written.
     uint8_t wanted = ADPGet();
-    _FlushAll();
+    ADPFileFlush();
     int n = (wanted < HANDLES && handles[wanted] == NULL) ? wanted : -1;
     for (int i = 0;i < HANDLES && n < 0;i++) if (handles[i] == NULL) n = i;
     HANDLE *h = (n < 0) ? NULL : calloc(1,sizeof(HANDLE));
     if (h == NULL) { ADPSend(0xFF);return; }
-    h->remote = _IsURL(name);
+    h->remote = ADPIsURL(name);
     if (h->remote) {
         snprintf(h->path,sizeof(h->path),"%s",name);
         if (!ADPHttpGet(name,&h->data,&h->size)) { free(h);ADPSend(0xFF);return; }
         h->capacity = h->size;
         LOG("Adaptor : downloaded %s, %u bytes",name,(unsigned)h->size);
     } else {
-        if (!_Path(name,h->path,sizeof(h->path))) { free(h);ADPSend(0xFF);return; }
+        if (!ADPFilePath(name,h->path,sizeof(h->path))) { free(h);ADPSend(0xFF);return; }
         if (!_IsDirectory(h->path) && !_Load(h->path,&h->data,&h->size,&h->capacity)) {
             h->dirty = true;                                                        // A new, empty file.
         }
@@ -394,13 +397,13 @@ static void _CopyMove(bool move) {
     char a[MAX_PATH],b[MAX_PATH],from[MAX_PATH],to[MAX_PATH];
     ADPGetString(a,sizeof(a));ADPGetString(b,sizeof(b));
     bool replace = (ADPGet() & 1) != 0;
-    if (!_Path(a,from,sizeof(from)) || !_Path(b,to,sizeof(to))) return;
+    if (!ADPFilePath(a,from,sizeof(from)) || !ADPFilePath(b,to,sizeof(to))) return;
     if (_Size(to) != -2) {
         if (!replace) return;
         FSDelete(to);
     }
     if (move) {
-        _MakeDirectories(to);
+        ADPMakeDirectories(to);
         if (FSRename(from,to) < 0) LOG("Adaptor : cannot move %s",from);
         return;
     }
@@ -423,7 +426,8 @@ bool ADPFileCommand(uint8_t command) {
     uint16_t length;
 
     if ((command < 0xA3 || command > 0xB6) && command != 0xDC && command != 0xDD &&
-                    command != 0xE7 && command != 0xE8 && command != 0xDA && command != 0xDB) return false;
+                    command != 0xDF && command != 0xE7 && command != 0xE8 &&
+                    (command < 0xEA || command > 0xEC) && command != 0xDA && command != 0xDB) return false;
     switch (command) {
         case 0xA3:                                                                  // Open
             _Open();break;
@@ -446,8 +450,8 @@ bool ADPFileCommand(uint8_t command) {
 
         case 0xA8:                                                                  // Size of a name
             ADPGetString(name,sizeof(name));
-            _FlushAll();
-            ADPSend32(_Path(name,path,sizeof(path)) ? (uint32_t)_Size(path) : (uint32_t)-2);
+            ADPFileFlush();
+            ADPSend32(ADPFilePath(name,path,sizeof(path)) ? (uint32_t)_Size(path) : (uint32_t)-2);
             break;
 
         case 0xA9:                                                                  // Append
@@ -483,18 +487,18 @@ bool ADPFileCommand(uint8_t command) {
 
         case 0xAD:                                                                  // Delete a file
             ADPGetString(name,sizeof(name));
-            if (!_Path(name,path,sizeof(path))) break;
+            if (!ADPFilePath(name,path,sizeof(path))) break;
             for (int i = 0;i < HANDLES;i++) {                                       // Close it first.
                 if (handles[i] != NULL && strcmp(handles[i]->path,path) == 0) { handles[i]->dirty = false;_Close(i); }
             }
-            _FlushAll();
+            ADPFileFlush();
             if (_IsDirectory(path)) FSDeleteDirectory(path);
             else FSDelete(path);
             break;
 
         case 0xAE:                                                                  // Copy
         case 0xAF:                                                                  // Move
-            _FlushAll();
+            ADPFileFlush();
             _CopyMove(command == 0xAF);
             break;
 
@@ -507,8 +511,8 @@ bool ADPFileCommand(uint8_t command) {
             char wildcard[64];
             ADPGetString(name,sizeof(name));ADPGetString(wildcard,sizeof(wildcard));
             uint8_t flags = ADPGet();
-            _FlushAll();
-            ADPSend16(_Path(name,path,sizeof(path)) ? _List(path,wildcard,flags) : 0);
+            ADPFileFlush();
+            ADPSend16(ADPFilePath(name,path,sizeof(path)) ? _List(path,wildcard,flags) : 0);
             break;
         }
 
@@ -520,8 +524,8 @@ bool ADPFileCommand(uint8_t command) {
 
         case 0xB3:                                                                  // Details of a name
             ADPGetString(name,sizeof(name));
-            _FlushAll();
-            if (!_Path(name,path,sizeof(path))) _SendDetails(-2,"");
+            ADPFileFlush();
+            if (!ADPFilePath(name,path,sizeof(path))) _SendDetails(-2,"");
             else _SendDetails(_Size(path),path);
             break;
 
@@ -565,6 +569,29 @@ bool ADPFileCommand(uint8_t command) {
             break;
         }
 
+        case 0xDF:                                                                  // Change its size
+            offset = ADPGet();
+            if (offset >= 'A') { ADPSendString("CP/M drives are not in this emulator",127);break; }
+            h = handles[offset];length = ADPGet16();
+            if (ADPGet() == 1 && h != NULL) offset = (length > h->size) ? 0 : h->size - length;     // (Cut off the end)
+            else offset = length;
+            if (h == NULL || !_Room(h,offset)) { ADPSend16(0);break; }
+            if (offset > h->size) memset(h->data + h->size,0,offset - h->size);
+            h->size = offset;_Changed(h);
+            ADPSend16(offset & 0xFFFF);
+            break;
+
+        case 0xEA:                                                                  // Make a directory
+        case 0xEB:                                                                  // Delete one
+        case 0xEC:                                                                  // Is there one ?
+            ADPGetString(name,sizeof(name));
+            ADPFileFlush();
+            if (!ADPFilePath(name,path,sizeof(path))) { ADPSend(0);break; }
+            if (command == 0xEA) { ADPMakeDirectories(path);if (!_IsDirectory(path)) FSCreateDirectory(path); }
+            if (command == 0xEB && strcmp(path,ADP_STORE_DIRECTORY) != 0 && _IsDirectory(path)) FSRemove(path);
+            ADPSend(_IsDirectory(path) != (command == 0xEB));
+            break;
+
         case 0xDA:                                                                  // Printer
         case 0xDB:                                                                  // Punch
             _Print(command - 0xDA,ADPGet());
@@ -573,9 +600,9 @@ bool ADPFileCommand(uint8_t command) {
         case 0xE7: {                                                                // Read a name
             ADPGetString(name,sizeof(name));
             offset = ADPGet32();length = ADPGet16();
-            _FlushAll();
+            ADPFileFlush();
             uint8_t *data;uint32_t size,capacity;
-            if (_Path(name,path,sizeof(path)) && _Load(path,&data,&size,&capacity)) {
+            if (ADPFilePath(name,path,sizeof(path)) && _Load(path,&data,&size,&capacity)) {
                 _SendRead(data,size,offset,length);
                 free(data);
             } else ADPSend16(0);
@@ -585,10 +612,10 @@ bool ADPFileCommand(uint8_t command) {
         case 0xE8: {                                                                // Replace in a name
             ADPGetString(name,sizeof(name));
             offset = ADPGet32();length = _GetData();
-            _FlushAll();
+            ADPFileFlush();
             HANDLE t;
             memset(&t,0,sizeof(t));
-            if (_Path(name,t.path,sizeof(t.path))) {
+            if (ADPFilePath(name,t.path,sizeof(t.path))) {
                 _Load(t.path,&t.data,&t.size,&t.capacity);
                 _Replace(&t,offset,ADPScratch(),length);
                 _Flush(&t);
@@ -616,7 +643,7 @@ void ADPFileReset(void) {
  */
 void ADPFileIdle(void) {
     if (lastChange != 0 && COMClock() - lastChange > FLUSH_MS) {
-        _FlushAll();
+        ADPFileFlush();
         lastChange = 0;
     }
 }

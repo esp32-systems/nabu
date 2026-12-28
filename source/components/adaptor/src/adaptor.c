@@ -172,6 +172,7 @@ static void _Segment(void) {
 static void _Command(uint8_t c) {
     switch (c) {
         case 0x83:                                                                  // Here ?
+            ADPNHACPReset();                                                        // (It is starting.)
             _Send2(0x10,0x06);ADPSend(0xE4);break;
         case 0x82:                                                                  // Status
             _Send2(0x10,0x06);

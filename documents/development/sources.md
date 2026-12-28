@@ -11,6 +11,8 @@ The emulator was written from the documents and information below. No code was c
 | *NABU PC Network Adapter Protocol Specification*, by DJ Sures (nabu.ca/docs) | The protocol the ROM speaks to the adaptor over the HCCA |
 | *NABU RetroNET Command Protocol Specification* (version 2026.02.14.01), by DJ Sures (cloud.nabu.ca/docs) | RetroNET : the file store, TCP, adaptor control, the printer |
 | NABU-LIB, by DJ Sures : `NABULIB/RetroNET-IAControl.h` (github.com/DJSures/NABU-LIB) | Adaptor control commands newer than the specification : the weather (BAh 20h-22h) and the version number (23h), and the buffer sizes for each string |
+| *NHACP* specification, version 0.1 (github.com/NHACP-IF/NHACP-specification) | The other protocol for files, and its CRC |
+| NABU-LIB : `RetroNET-FileStore.c` and `.h` | Changing a file's size, directories, names, the disk's room, and the server's commands |
 | *NABU Operating System* manual (June 1984) | The DOS calls, to find out what programs were doing |
 | ROM disassemblies (nabu.ca/docs) : `NabuPC-U53-90020060-RevA-2732-annotated.txt`, and the boot segment `000001-annotated.txt` | What the ROM does : its start, the LEDs, the handshakes with the adaptor, the CRC check, where a segment is loaded |
 | nabu.ca : the boot process, and the Internet Adapter plugin pages | The boot sequence, the warm-reset markers, the plugin command (F2h) |

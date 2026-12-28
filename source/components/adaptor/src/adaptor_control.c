@@ -356,8 +356,7 @@ bool ADPControlCommand(uint8_t command) {
     switch (command) {
         case 0xBA:
             _Control();break;
-        case 0xDE:                                                                  // Build, extract a CP/M drive
-        case 0xDF:
+        case 0xDE:                                                                  // Build a CP/M drive (DFh is with files)
             ADPGet();
             ADPSendString("CP/M drives are not in this emulator",127);
             break;

@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      adaptor_tcp.c
-//      Purpose :   RetroNET's TCP client (D0h-D4h), and its server (D5h-D8h, not done)
+//      Purpose :   RetroNET's TCP client (D0h-D4h), its server (D5h-D8h), and names (EDh)
 //      Date :      12th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -13,11 +13,17 @@
 //      what has arrived in a buffer, so D2h (bytes available) can say how many there are.
 //      A connection that has closed still gives what is in its buffer ; then -1.
 //
-//      The adaptor's own server (D5h-D8h, set up in the real adaptor's settings) is not
-//      done : it has no clients and nothing to read, and what is written to it is dropped.
+//      The adaptor has a server of its own (D5h-D8h), for others to connect to the NABU. Its port
+//      is set in the menu, and it is off until it is. What its clients send goes into one buffer,
+//      and what the NABU writes goes to all of them.
+//
+//      EDh has a ping, looking up a name, and the space on the disk. A ping needs a kind of socket
+//      that programs aren't usually allowed, so it is always answered "no reply". EEh, a shell on
+//      the computer that the adaptor is on, is always refused.
 //
 
 #include "adaptor_local.h"
+#include "storage_module.h"
 
 #ifdef _WIN32
 #include <winsock2.h>
@@ -29,6 +35,7 @@ typedef SOCKET SOCKETHANDLE;
 #else
 #ifdef RUNTIME
 #include <sys/socket.h>
+#include <arpa/inet.h>
 #include <sys/select.h>
 #include <netdb.h>
 #include <netinet/in.h>
@@ -157,6 +164,171 @@ static void _Open(void) {
     ADPSend(n);
 }
 
+// *******************************************************************************************
+//
+//                                        The server
+//
+// *******************************************************************************************
+
+#define CLIENTS         (4)                                                         // At once
+
+static volatile int serverPort = 0;                                                 // What it should be. 0 is off
+static int listeningPort = 0;                                                       // What it is
+static SOCKETHANDLE listening = NOSOCKET;
+static SOCKETHANDLE client[CLIENTS];
+static int clients = 0;
+static uint8_t incoming[1024];                                                      // What they have sent
+static int incomingCount = 0;
+
+void ADPSetServerPort(int port) { serverPort = port; }
+int ADPGetServerPort(void) { return serverPort; }
+
+static void _DropClient(int n) {
+    CLOSESOCKET(client[n]);
+    client[n] = client[--clients];
+}
+
+static void _StopServer(void) {
+    while (clients > 0) _DropClient(0);
+    if (listening != NOSOCKET) CLOSESOCKET(listening);
+    listening = NOSOCKET;listeningPort = 0;incomingCount = 0;
+}
+
+static void _StartServer(int port) {
+    struct sockaddr_in a;
+    int one = 1;
+    listeningPort = port;                                                           // (So that it is only tried once.)
+    listening = socket(AF_INET,SOCK_STREAM,0);
+    if (listening == NOSOCKET) return;
+    #ifndef _WIN32                                                                  // (On Windows it would share the port.)
+    setsockopt(listening,SOL_SOCKET,SO_REUSEADDR,(const char *)&one,sizeof(one));
+    #else
+    setsockopt(listening,SOL_SOCKET,SO_EXCLUSIVEADDRUSE,(const char *)&one,sizeof(one));
+    #endif
+    memset(&a,0,sizeof(a));
+    a.sin_family = AF_INET;a.sin_port = htons(port);a.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (bind(listening,(struct sockaddr *)&a,sizeof(a)) != 0 || listen(listening,CLIENTS) != 0) {
+        LOG("Adaptor : can't have a server on port %d",port);
+        CLOSESOCKET(listening);listening = NOSOCKET;
+        return;
+    }
+    _NonBlocking(listening);
+    LOG("Adaptor : its server is on port %d",port);
+}
+
+/**
+ * @brief      Let clients in, and take what they have sent.
+ */
+static void _Server(void) {
+    static bool wasUp = false;
+    const bool up = ADPNetworkIsUp();
+    if (listeningPort != 0 && (listeningPort != serverPort || !up)) _StopServer();
+    if (up && !wasUp) listeningPort = 0;
+    wasUp = up;
+    if (!up || serverPort == 0) return;
+    if (listeningPort == 0) _StartServer(serverPort);
+    if (listening == NOSOCKET) return;
+    SOCKETHANDLE s = accept(listening,NULL,NULL);
+    if (s != NOSOCKET) {
+        if (clients == CLIENTS) CLOSESOCKET(s);
+        else { _NonBlocking(s);client[clients++] = s;LOG("Adaptor : its server has %d clients",clients); }
+    }
+    for (int i = clients - 1;i >= 0;i--) {
+        const int room = sizeof(incoming) - incomingCount;
+        if (room == 0) break;
+        const int got = recv(client[i],(char *)incoming + incomingCount,room,0);
+        if (got > 0) incomingCount += got;
+        else if (got == 0 || !WOULDBLOCK) _DropClient(i);
+    }
+}
+
+static void _ServerWrite(void) {                                                    // To all of them
+    uint8_t text[256];
+    const int length = ADPGet();
+    for (int i = 0;i < length;i++) text[i] = ADPGet();
+    _Server();
+    for (int i = clients - 1;i >= 0;i--) {
+        int sent = 0;
+        const uint32_t start = COMClock();
+        while (sent < length) {
+            const int n = send(client[i],(const char *)text + sent,length - sent,0);
+            if (n > 0) { sent += n;continue; }
+            if (n == 0 || !WOULDBLOCK || COMClock() - start > 1000) { _DropClient(i);break; }
+            ADPSleep(1);
+        }
+    }
+}
+
+/**
+ * @brief      The NABU isn't asking for anything.
+ */
+void ADPTCPIdle(void) {
+    static uint32_t last = 0;
+    if (COMClock() - last < 50) return;
+    last = COMClock();
+    _Server();
+}
+
+// *******************************************************************************************
+//
+//                                      Names, and the disk
+//
+// *******************************************************************************************
+
+/**
+ * @brief      Find a name's address, as text.
+ *
+ * @return     0, or -1 if it isn't known.
+ */
+int ADPFindAddress(const char *host,char *address,int size) {
+    struct addrinfo hints,*result = NULL;
+    memset(&hints,0,sizeof(hints));
+    hints.ai_family = AF_INET;hints.ai_socktype = SOCK_STREAM;
+    if (host[0] == '\0' || getaddrinfo(host,NULL,&hints,&result) != 0 || result == NULL) return -1;
+    const uint32_t a = ntohl(((struct sockaddr_in *)result->ai_addr)->sin_addr.s_addr);
+    snprintf(address,size,"%u.%u.%u.%u",(unsigned)(a >> 24),(unsigned)(a >> 16) & 255,(unsigned)(a >> 8) & 255,(unsigned)a & 255);
+    freeaddrinfo(result);
+    return 0;
+}
+
+static void _Tools(void) {
+    char host[256],address[32];
+    switch (ADPGet()) {
+        case 0x00:                                                                  // Ping
+            ADPGetString(host,sizeof(host));
+            ADPSend32((uint32_t)(!ADPNetworkIsUp() ? -8 : ADPFindAddress(host,address,sizeof(address)) < 0 ? -3 : -7));
+            break;
+        case 0x01:                                                                  // A name's address
+            ADPGetString(host,sizeof(host));
+            if (!ADPNetworkIsUp()) ADPSendString("There is no network",255);
+            else ADPSendString(ADPFindAddress(host,address,sizeof(address)) < 0 ? "The name isn't known" : address,255);
+            break;
+        case 0x02: {                                                                // Room on the disk, in bytes
+            const uint64_t room = (uint64_t)FSFreeSpace() * 1024;
+            ADPSend32((uint32_t)room);ADPSend32((uint32_t)(room >> 32));
+            break;
+        }
+        case 0x03:                                                                  // What the CP/M drives use
+            ADPSend32(0);ADPSend32(0);break;
+    }
+}
+
+static void _Shell(void) {
+    switch (ADPGet()) {
+        case 0x01:ADPSend(0xFF);break;                                              // Start one : no
+        case 0x02:ADPGet();break;
+        case 0x03:ADPGet();ADPSend32((uint32_t)-1);break;
+        case 0x04:ADPGet();ADPGet16();ADPSend32((uint32_t)-1);break;
+        case 0x05: {
+            ADPGet();
+            uint16_t length = ADPGet16();
+            while (length-- > 0) ADPGet();
+            ADPSend32((uint32_t)-1);
+            break;
+        }
+    }
+}
+
 /**
  * @brief      A TCP command.
  *
@@ -208,15 +380,22 @@ bool ADPTCPCommand(uint8_t command) {
             break;
         }
 
-        case 0xD5:                                                                  // The server : no clients
-        case 0xD6:                                                                  // nothing to read
-            ADPSend(0);break;
-        case 0xD7:
-            ADPGet();ADPSend(0);break;
-        case 0xD8:                                                                  // and writes are dropped.
-            length = ADPGet();
-            while (length-- > 0) ADPGet();
+        case 0xD5:                                                                  // The server : how many clients
+            _Server();ADPSend(clients);break;
+        case 0xD6:                                                                  // How much they have sent
+            _Server();ADPSend(incomingCount > 255 ? 255 : incomingCount);break;
+        case 0xD7:                                                                  // Read it
+            length = ADPGet();_Server();
+            if (length > incomingCount) length = incomingCount;
+            ADPSend(length);ADPSendBlock(incoming,length);
+            incomingCount -= length;
+            memmove(incoming,incoming + length,incomingCount);
             break;
+        case 0xD8:                                                                  // Write to them all
+            _ServerWrite();break;
+
+        case 0xED:_Tools();break;
+        case 0xEE:_Shell();break;
 
         default:
             return false;
@@ -229,4 +408,5 @@ bool ADPTCPCommand(uint8_t command) {
  */
 void ADPTCPReset(void) {
     for (int i = 0;i < CONNECTIONS;i++) _Close(i);
+    _StopServer();
 }

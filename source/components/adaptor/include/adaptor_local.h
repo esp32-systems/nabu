@@ -49,9 +49,19 @@ bool ADPRetroNET(uint8_t command);
 bool ADPFileCommand(uint8_t command);                                               // adaptor_files.c
 void ADPFileReset(void);
 void ADPFileIdle(void);
+void ADPFileFlush(void);                                                            // Write out what has changed
+bool ADPIsURL(const char *name);
+bool ADPFilePath(const char *name,char *path,int size);                             // false if it isn't allowed
+void ADPMakeDirectories(const char *path);                                          // Those that the file goes in
+bool ADPFileMatch(const char *pattern,const char *name);
+
+bool ADPNHACPCommand(uint8_t command);                                              // adaptor_nhacp.c
+void ADPNHACPReset(void);
 
 bool ADPTCPCommand(uint8_t command);                                                // adaptor_tcp.c
 void ADPTCPReset(void);
+void ADPTCPIdle(void);
+int ADPFindAddress(const char *host,char *address,int size);                        // 0, or -1 if it isn't known
 
 bool ADPControlCommand(uint8_t command);                                            // adaptor_control.c
 bool ADPWeatherCommand(uint8_t sub);                                                // adaptor_weather.c

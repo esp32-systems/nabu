@@ -24,6 +24,8 @@ uint32_t ADPGetLastSegment(void);                                               
 void ADPSetCycle(int cycle);                                                        // cloud.nabu.ca cycle 1-4 (0 : none)
 void ADPSetChannel(const char *name);                                               // "cycle N raw", a program's file, or ""
 const char *ADPGetChannel(void);
+void ADPSetServerPort(int port);                                                    // Others can connect to the NABU. 0 : no
+int ADPGetServerPort(void);
 bool ADPSetExternal(const char *hostPort);                                          // The PC : a real adaptor at host:port
 bool ADPIsExternal(void);
 void ADPSetWeatherLocation(const char *location);                                   // A place, or "latitude,longitude"

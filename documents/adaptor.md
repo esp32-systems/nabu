@@ -105,11 +105,16 @@ Still to do : run the real Internet Adapter, set up for TCP (its settings are ma
 | --- | --- | --- |
 | A3h-B6h, DCh, DDh, E7h, E8h | The file store | In `nabu/store` on the storage, upper case. A drive (`Z:`) is ignored, `\` and `/` both separate directories, `..` is refused. `http://` and `https://` names are downloaded and kept in memory while open. Open files are held whole in memory, and written back on close, on a NABU reset, after half a second with nothing from the NABU, and before any command that uses a name. The storage keeps no times, so the file details give the present time. |
 | D0h-D4h | TCP client | At most 8 connections, each with a 16K receive buffer. |
-| D5h-D8h | The adaptor's own TCP server | Not done : no clients, nothing to read, writes dropped. |
+| D5h-D8h | The adaptor's own TCP server | Off, unless it has a port (`-server`, or the menu). What the NABU sends goes to everyone connected. |
 | BAh 00h-1Eh | Catalogue, news, OS, date and time, version | The version given is `2026.12.07.00`, the real adaptor's whose behaviour this follows. 1Ah (choose) sets the channel. |
 | BAh 20h-23h | Weather, its icons, its location ; the version as a number | Not in the specification, but in NABU-LIB's `RetroNET-IAControl.h`. From open-meteo.com, kept for 30 minutes. The icons are this emulator's own. |
 | DAh, DBh | Printer, punch | Added to `PRINTER.TXT` and `PUNCH.TXT` in the store. |
-| DEh, DFh | CP/M drives | Answer "CP/M drives are not in this emulator". |
+| DEh | CP/M drives | Answers "CP/M drives are not in this emulator". |
+| DFh | A file's size | Sets it (more is filled with 0s), or takes some off the end. |
+| EAh, EBh, ECh | Directories | Make one, delete it if it is empty, and whether it is there. In `nabu/store` too. |
+| EDh | The network | A name's address, and the room on the disk. A ping always says that there was no reply. |
+| EEh | The remote shell | Always refused. |
+| 8Fh | NHACP | Version 0.1 (`github.com/NHACP-IF/NHACP-specification`), with or without its CRC : the system's session, and programs'. Files are in `nabu/store`, and web pages can be read. 83h, at the ROM's start, ends every session. |
 | EFh | Multiplayer (Crypt Raiders, probably all the Multiplayer category) | `adaptor_multiplayer.c` : every sub-command is answered "offline" (02h) in its published layout (below). Crypt Raiders shows "CONNECT: OFFLINE" and the error text, then "Press a key". |
 | F0h, F1h | Speech recognition, the audio recorder (the PC's microphone) | `adaptor_speech.c`, from NABU-LIB's `RetroNET-Speech.h` and `RetroNET-AudioRecorder.h` : starting either answers "unsupported" (02h), anything after it "not initialised", with the published replies (nothing heard, every slot empty). A sound never starts playing, so the recorder's streaming is not needed. Checked : Voice Test and the Audio Recorder show the error, Spell Shout goes on to its keyboard controls. |
 | F2h | Plugins (the real adaptor's PluginSDK) | `adaptor_multiplayer.c` : the plugin manager (id 0) says no plugin is found ; a request to any other plugin is logged and not answered, as the real adaptor does. |
