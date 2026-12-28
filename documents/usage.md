@@ -128,7 +128,7 @@ All but the first and third are kept, in `nabu.cfg` (on the SD card, in `/nabu`)
 
 | Where | What |
 | --- | --- |
-| `roms/nabu/` | The ROM |
+| `nabu/system/` | The ROM. (Beside the program on the PC, `roms/nabu/`) |
 | `nabu.cfg`, on the SD card in `nabu/` | The settings |
 | `quickload.nabu` | If it is there when the emulator starts, it is loaded and run instead of the ROM's start |
 | `nabu/programs/` | `.nabu` programs. The menu's list starts here |

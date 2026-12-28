@@ -49,7 +49,7 @@
 #include "z80_debugger.h"
 #endif
 
-static ROMFILE romFiles[] = {                                                       // In /roms/nabu
+static ROMFILE romFiles[] = {                                                       // In /nabu/system
     { "nabu4k.rom",NABU_ROM_SIZE,false,NULL },
     { "nabu8k.rom",NABU_LARGE_ROM_SIZE,true,NULL },                                 // It needn't be there
     { NULL,0,false,NULL }

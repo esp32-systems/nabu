@@ -141,7 +141,7 @@ static void _ROM(char *buffer,int size) { snprintf(buffer,size,"%s",NABUGetLarge
 
 static void _ChangeROM(int direction) {
     (void)direction;
-    if (!NABUHasLargeROM()) { _Say("There is no nabu8k.rom in /roms/nabu");return; }
+    if (!NABUHasLargeROM()) { _Say("There is no nabu8k.rom in /nabu/system");return; }
     NABUSetLargeROM(!NABUGetLargeROM());
     _Say("It is used from the next reset");
 }
