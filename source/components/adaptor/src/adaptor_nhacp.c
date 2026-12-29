@@ -38,7 +38,7 @@
 #define MOST_LISTED     (512)
 #define NAME_SIZE       (192)
 
-enum { ENONE = 0,ENOTSUPPORTED = 1,ENOTPERMITTED,ENOFILE,EINOUT,EBADFILE,ENOMEMORY,EACCESS,EBUSYFILE,EEXISTS,
+enum { ENONE = 0,ENOTSUPPORTED = 1,ENOTPERMITTED,ENOSUCH,EINOUT,EBADFILE,ENOMEMORY,EACCESS,EBUSYFILE,EEXISTS,
        EISDIRECTORY,EINVALID,ETOOMANY,ETOOBIG,ENOSPACE,ENOSEEK,ENOTDIRECTORY,ENOTEMPTYDIR,ENOSESSION,
        ETOOMANYSESSIONS,ETRYAGAIN,EPROTECTED };
 
@@ -141,7 +141,7 @@ static void _SendReply(bool crc) {
 static int _FromStorage(int32_t e) {                                                // The storage's errors
     switch (e) {
         case FSERR_BADNAME:     return EINVALID;
-        case FSERR_EXIST:       return ENOFILE;
+        case FSERR_EXIST:       return ENOSUCH;
         case FSERR_PROTECTED:   return EACCESS;
         default:                return EINOUT;
     }
@@ -255,14 +255,14 @@ static int _Open(int s) {
     if (ADPIsURL(name)) {
         if (flags & 8) return ENOTDIRECTORY;
         if (access == 1) return EACCESS;
-        if (!ADPHttpGet(name,&f->data,&f->size)) return ENOFILE;
+        if (!ADPHttpGet(name,&f->data,&f->size)) return ENOSUCH;
         f->isRemote = true;f->isProtected = (access == 2);
     } else {
         FSOBJECTINFO info;
         if (!ADPFilePath(name,f->path,sizeof(f->path))) return EACCESS;
         if (strcmp(f->path,ADP_STORE_DIRECTORY) == 0) ADPMakeDirectories(ADP_STORE_DIRECTORY "/");
         const bool isThere = _Status(f->path,&info);
-        if (!isThere && (flags & 0x18) != 0x10) return ENOFILE;                     // (It can't make a directory.)
+        if (!isThere && (flags & 0x18) != 0x10) return ENOSUCH;                     // (It can't make a directory.)
         if (isThere && (flags & 0x30) == 0x30) return EEXISTS;
         f->isDirectory = info.isDirectory;
         if (f->isDirectory && !(flags & 8)) return EISDIRECTORY;
@@ -353,7 +353,7 @@ static bool _IsOpen(const char *path) {
 static int _RemovePath(char *path,bool directory) {
     FSOBJECTINFO info;
     if (strcmp(path,ADP_STORE_DIRECTORY) == 0) return EACCESS;
-    if (!_Status(path,&info)) return ENOFILE;
+    if (!_Status(path,&info)) return ENOSUCH;
     if (info.isDirectory != directory) return directory ? ENOTDIRECTORY : EISDIRECTORY;
     if (_IsOpen(path)) return EBUSYFILE;
     if (directory) {
@@ -382,7 +382,7 @@ static int _Rename(void) {
     _GetString(name,sizeof(name));ok = !ADPIsURL(name) && ADPFilePath(name,from,sizeof(from));
     _GetString(name,sizeof(name));ok = ok && !ADPIsURL(name) && ADPFilePath(name,to,sizeof(to));
     if (!ok || strcmp(from,ADP_STORE_DIRECTORY) == 0) return EACCESS;
-    if (!_Status(from,&a)) return ENOFILE;
+    if (!_Status(from,&a)) return ENOSUCH;
     if (strcmp(from,to) == 0) return ENONE;
     if (_IsOpen(from)) return EBUSYFILE;
     if (_Status(to,&b)) {
