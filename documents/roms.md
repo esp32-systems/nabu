@@ -4,12 +4,12 @@ The NABU needs one. It isn't in the repository, or built in.
 
 ## Where it goes
 
-**`/nabu/system/` on the SD card**, as `nabu4k.rom`. Make the two directories, and put it there.
+**`/systems/roms/nabu/` on the SD card**, as `nabu4k.rom`. Make the two directories, and put it there.
 
 - An 8K ROM can be there too, as `nabu8k.rom`. It needn't be. The menu's "ROM" chooses between them.
 - If `nabu4k.rom` is missing, or is the wrong size, the display says so. The NABU starts by itself when it is there.
 - Or send it from the PC to a board that is running, even one that is waiting for it : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `nabu/system/` in that. If it isn't there, `build/roms/nabu/`, beside the program, is looked in. That is where `getroms.py` puts it.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `systems/roms/nabu/` in that. If it isn't there, `build/roms/nabu/`, beside the program, is looked in. That is where `getroms.py` puts it.
 
 ## What is needed
 

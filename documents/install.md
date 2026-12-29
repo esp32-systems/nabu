@@ -56,7 +56,7 @@ Espressif, who make the board's processor, have a web page called esptool-js tha
 
 ### Adding the ROM
 
-Put the board's SD card in your PC. Create a folder on it called `nabu`, and inside that a folder called `system`. Copy the ROM into the `system` folder, as `nabu4k.rom`, then put the card back in the board and restart it.
+Put the board's SD card in your PC. Create a folder on it called `systems`, inside that one called `roms`, and inside that one called `nabu`. Copy the ROM into the `nabu` folder, as `nabu4k.rom`, then put the card back in the board and restart it.
 
 If it is missing, the screen says so.
 

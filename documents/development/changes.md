@@ -2,13 +2,10 @@
 
 Newest first.
 
-## Since version 1.3
+## 29th December 2026 : version 1.3
 
+- **On the SD card, the ROMs go in `/systems/roms/nabu`**, which were in `/roms/nabu`. **Everything else is in `/nabu`**. Move yours, or it won't find them.
 - **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
-
-## 28th December 2026 : version 1.3
-
-- **On the SD card, everything is in `/nabu`** : the ROMs in `/nabu/system`, which were in `/roms/nabu`. Move yours, or it won't find them.
 - **The menu's lists start in `/nabu`**, if it is there and nothing has been chosen yet, and not at the top of the card. `quickload.nabu` is looked for there too.
 - **The debugger's keys are the same in every one of these emulators.** Up and Down move its memory, and Escape runs it. They are all in `documents/usage.md`.
 - **The debugger's cycles are those since the frame began**, in decimal.
@@ -22,6 +19,7 @@ Newest first.
 - **It has directories, a file's size can be changed, and it gives a name's address and the room on the disk.**
 - **A download that fails is tried three times** before the adaptor says that the segment doesn't exist.
 - **A byte that the NABU sends isn't lost if the adaptor is busy** : the link says that it isn't ready.
+- **The lists of files show everything.** What can't be used here is grey, after the rest.
 
 ## 28th December 2026 : version 1.2
 

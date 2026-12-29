@@ -58,7 +58,7 @@
 #define HOME            "/nabu"
 #endif
 
-static ROMFILE romFiles[] = {                                                       // In /nabu/system
+static ROMFILE romFiles[] = {                                                       // In /systems/roms/nabu
     { "nabu4k.rom",NABU_ROM_SIZE,false,NULL },
     { "nabu8k.rom",NABU_LARGE_ROM_SIZE,true,NULL },                                 // It needn't be there
     { NULL,0,false,NULL }
