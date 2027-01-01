@@ -49,7 +49,7 @@ Some programs choose keys of their own instead of the arrows. Snake, for example
 
 ## The emulator's own keys
 
-Print Screen is the menu, Scroll Lock the debugger, Ctrl-F12 turbo and Ctrl-Escape a reset. The NABU never sees them, nor F5 to F11. `usage.md` has the keys inside the menu and the debugger.
+Ctrl-F11 is the menu, Scroll Lock the debugger, Ctrl-F12 turbo and Ctrl-Escape a reset. The NABU never sees them, nor F5 to F11. `usage.md` has the keys inside the menu and the debugger.
 
 The instruction LD H,H (64h) also stops the Z80 and shows the debugger, as a breakpoint a program can contain.
 

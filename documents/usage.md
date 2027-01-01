@@ -81,7 +81,7 @@ The NABU loads segment 000001 at start, which is the channel's first program. A 
 - **A cycle** : the original NABU Network, as broadcast. Cycle 2 ('84 v2) is the default ; cycles 1, 3 and 4, and DJ's Playground, are the others. Each segment is downloaded the first time it is wanted (about half a second), and then kept in memory.
 - **A program** : any program in the cloud.nabu.ca catalogue, which has 250 or so : games, demos, utilities, ports from the MSX and ColecoVision, and programs that use the internet (chat, weather, IRC, Cloud CP/M).
 
-To choose a channel, use the menu (Print Screen). To get back, open it again and choose another channel.
+To choose a channel, use the menu (Ctrl-F11). To get back, open it again and choose another channel.
 
 The channel is remembered. It can also be set from the PC : `control.py channel "Frenzy! (1982-83).nabu"`.
 
@@ -89,7 +89,7 @@ The channel is remembered. It can also be set from the PC : `control.py channel 
 
 The cycles are the 1980s network, so they have none of the programs written since. To reach those, on the PC or the board :
 
-1. Press Print Screen, choose Channel, then **"Any program (the headless menu)"**, and press Return. The NABU restarts into DJ Sures' headless menu (the channel `DJ HEADLESS 2024.04.02.NABU`).
+1. Press Ctrl-F11, choose Channel, then **"Any program (the headless menu)"**, and press Return. The NABU restarts into DJ Sures' headless menu (the channel `DJ HEADLESS 2024.04.02.NABU`).
 2. Choose a category (Coleco Ports, Games, Multiplayer, Utilities ...), then a program. It shows the program's description and author ; choose it, and it becomes the channel and the NABU restarts into it.
 3. To choose another, open the menu and choose the headless menu again.
 
@@ -101,14 +101,14 @@ The menu asks the built-in Internet Adapter for the catalogue and news, which co
 
 | Key | Does |
 | --- | --- |
-| Print Screen | The menu |
+| Ctrl-F11 | The menu |
 | Scroll Lock | The debugger : stop, and run again |
 | Ctrl-F12 | Turbo : as fast as it will go, and back to normal |
 | Ctrl-Escape | Reset |
 
 ## The menu
 
-Print Screen opens it over the display, and the NABU stops until it is closed. Up and Down choose, Left and Right change, Return does it, and Print Screen or Escape closes it. In a list Page Up and Page Down move faster, and Escape goes back.
+Ctrl-F11 opens it over the display, and the NABU stops until it is closed. Up and Down choose, Left and Right change, Return does it, and Ctrl-F11 or Escape closes it. In a list Page Up and Page Down move faster, and Escape goes back.
 
 | Item | |
 | --- | --- |
@@ -166,7 +166,7 @@ Scroll Lock stops the Z80 and shows the debugger : the code around PC, the regis
 
 ## Controlling it from the PC
 
-`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. In the Windows and Linux downloads it is beside the emulator, as `control.py`, and needs Python 3. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
 
 ```
 control.py try snake.nabu   copy a program to the SD card, and run it

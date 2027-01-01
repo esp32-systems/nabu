@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      Runs the NABU in real time, a frame (a 60th of a second) at a time. Scroll Lock stops it, in the
-//      debugger (the runtime's -debug starts it stopped), and Print Screen opens the menu.
+//      debugger (the runtime's -debug starts it stopped), and Ctrl-F11 opens the menu.
 //
 //      Quickload : if the storage has a file quickload.nabu, it is loaded and run instead of the ROM's
 //      start.
@@ -230,7 +230,7 @@ int MAINPROGRAM(void) {
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.
     #endif
     _Quickload();
-    LOG("NABU running : Print Screen the menu, Scroll Lock the debugger");
+    LOG("NABU running : Ctrl-F11 the menu, Scroll Lock the debugger");
     NABUStartClock();
     #ifdef RUNTIME
     if (wavOption != NULL) { SNDMute(true);_WavOpen(); }                            // (Or it would be taken twice.)

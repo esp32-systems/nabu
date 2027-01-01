@@ -9,7 +9,7 @@ This is an emulator for the NABU Personal Computer (1983), which loaded its prog
 | **The NABU Network** | The four recovered cycles, from 1983 to 1986, and DJ's Playground. |
 | **Newer programs** | Any of the 250 or so in cloud.nabu.ca's catalogue, with files, TCP, the weather and news through RetroNET. |
 | **Without the internet** | `.nabu` programs, and segments, on the SD card. |
-| **The menu (Print Screen)** | The channel, a program to load, the speed, the network and time zone. |
+| **The menu (Ctrl-F11)** | The channel, a program to load, the speed, the network and time zone. |
 | **The debugger (Scroll Lock)** | The Z80's registers, its code disassembled, and memory. Step, step over, run to a breakpoint, reset. |
 | **USB gamepads** | They are joysticks 1 and 2. |
 
