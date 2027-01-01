@@ -52,7 +52,7 @@ def TypeBytes(text):
 def Start(link,storage,words,args):
     link.Command("LOAD",Name(words[0]),timeout = 60)
 
-@Command("channel [name]","show or change the channel, and reset : \"cycle 2 raw\", a program such as WEATHER.NABU, or - for none","media")
+@Command("channel [name]","show or change the channel, and reset : \"cycle 2 raw\", a program such as WEATHER.NABU, or - for none","media",words = (0,9))
 def ChannelCommand(link,storage,words,args):
     name = link.Command("CHANNEL",*([Name(" ".join(words))] if words else []))
     print("Channel : {0}".format(bytes.fromhex(name).decode("latin-1") or "none"))
