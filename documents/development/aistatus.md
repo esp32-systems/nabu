@@ -18,8 +18,8 @@ It follows the reference design, `/aux/systems/common/reference.md`.
 | `source/components/nabu` | The machine : `_machine` (memory, ports, interrupts, a frame, loading), `_run` (frames at the right speed), `_keyboard`, `_display` |
 | `source/components/adaptor` | The Internet Adapter, in a task of its own. `../adaptor.md` is what a real one does |
 | `source/components/hcca` | The serial link between the two |
-| `source/components/tms9918`, `ay8910` | The video and the sound |
-| `source/components/z80` | The Aquarius+'s, with the LD H,H break |
+| `source/shared/parts/tms9918`, `ay8910` | The video and the sound |
+| `source/shared/parts/z80` | The Aquarius+'s, with the LD H,H break |
 | The other components | The X16's |
 | `documents/reference` | The ROM, not committed |
 

@@ -4,8 +4,8 @@
 #
 ROOT = ../../../
 ZEXURL = https://raw.githubusercontent.com/anotherlin/z80emu/master/testfiles
-SOURCES = z80test.c $(ROOT)source/components/z80/src/z80.c
-FLAGS = -O2 -Wall -Werror -Wno-unused-function -Wno-unused-variable -I $(ROOT)source/components/z80/include -I $(ROOT)source/components/z80/src
+SOURCES = z80test.c $(ROOT)source/shared/parts/z80/src/z80.c
+FLAGS = -O2 -Wall -Werror -Wno-unused-function -Wno-unused-variable -I $(ROOT)source/shared/parts/z80/include -I $(ROOT)source/shared/parts/z80/src
 
 test: build
 	$(ROOT)build/z80test-debugger -ldhh
