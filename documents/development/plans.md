@@ -195,7 +195,7 @@ The emulator has its own Internet Adapter. It runs in the network task and sees 
 | Layer | What it does | Where it gets things |
 | --- | --- | --- |
 | **Boot protocol** (3.4) | 81h-85h : presence, status, channel, session, packets of segments. | Segments come from **cloud.nabu.ca** over HTTPS (`cycle N raw/XXXXXX.pak`, cycle 1-4) or from the **SD card / PC directory** (`.pak`, `.nabu`, `.npz`; a `.nabu` is split into packets as it is sent). They are cached in PSRAM. The time segment (7FFFFFh) is made from the clock, which SNTP sets. |
-| **RetroNET file store** | A3h-B6h, DCh, DDh, E7h, E8h. | Local names map to a directory on the SD card (`/nabu/store/`, names in upper case). `http(s)://` names are downloaded into a cache, then read like a file; writes to them are not kept. `ftp://` comes later. |
+| **RetroNET file store** | A3h-B6h, DCh, DDh, E7h, E8h. | Local names map to a directory on the SD card (`/software/nabu/store/`, names in upper case). `http(s)://` names are downloaded into a cache, then read like a file; writes to them are not kept. `ftp://` comes later. |
 | **RetroNET TCP client** | D0h-D4h. | Real TCP sockets through `net/`, up to a few handles at a time. Each one has a receive buffer filled by the network task. |
 | **Adaptor control** | BAh sub-commands : version (this adaptor's own version text), OS, the date and time, news, channel lists. | Version, OS and time come from the adaptor itself. News and channel lists come from cloud.nabu.ca, in a form still to be found (5.3). |
 | **Printer / punch** | DAh, DBh. | Bytes appended to a file on the SD card. |

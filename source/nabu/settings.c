@@ -28,7 +28,7 @@
 #ifdef RUNTIME
 #define FILE_NAME       "/nabu.cfg"
 #else
-#define FILE_NAME       "/nabu/nabu.cfg"                                            // The rest of the card is for other things.
+#define FILE_NAME       "/software/nabu/nabu.cfg"                                   // The rest of the card is for other things.
 #endif
 #define FILE_SIZE       (1024)                                                      // The most that is read
 
@@ -98,7 +98,7 @@ bool SETSave(void) {
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());
     for (int i = 0;i < TEXTS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %s\n",texts[i].name,texts[i].get());
     #ifndef RUNTIME
-    if (STGIsAvailable()) FSCreateDirectory("/nabu");
+    if (STGIsAvailable()) FSCreateDirectory("/software"),FSCreateDirectory("/software/nabu");
     #endif
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_WRITE | FSMODE_CREATE) : -1;
     if (h < 0) return false;

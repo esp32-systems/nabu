@@ -55,7 +55,7 @@
 #ifdef RUNTIME
 #define HOME            ""
 #else
-#define HOME            "/nabu"
+#define HOME            "/software/nabu"
 #endif
 
 static ROMFILE romFiles[] = {                                                       // In /systems/roms/nabu

@@ -82,7 +82,7 @@ static int selected = 0;
 static bool browsing = false;                                                       // Choosing a file
 static ENTRY *entries = NULL;                                                       // What is in the directory
 static int entryCount = 0,entry,top;                                                    // How many, the one chosen, the first shown
-static char directory[FS_MAXFILENAMESIZE+1] = "/nabu/programs";
+static char directory[FS_MAXFILENAMESIZE+1] = "/software/nabu/programs";
 static NETSTATE networkState;                                                       // When it was last drawn
 static char message[COLUMNS+1] = "";                                                // Said until the next key
 static char text[ROWS][COLUMNS+1];                                                  // What is shown
@@ -95,7 +95,7 @@ static bool drawBox = true;                                                     
  */
 static void _StartAtHome(void) {
     FSOBJECTINFO info;
-    if (strcmp(directory,"/") == 0 && FSStatus("/nabu",&info) >= 0 && info.isDirectory) strcpy(directory,"/nabu");
+    if (strcmp(directory,"/") == 0 && FSStatus("/software/nabu",&info) >= 0 && info.isDirectory) strcpy(directory,"/software/nabu");
 }
 
 // *******************************************************************************************

@@ -122,7 +122,7 @@ Print Screen opens it over the display, and the NABU stops until it is closed. U
 | Weather | The place it is for. The NABU's weather program sets it |
 | Stop at LD H,H | Whether that instruction stops in the debugger |
 
-All but the first and third are kept, in `nabu.cfg` (on the SD card, in `/nabu`).
+All but the first and third are kept, in `nabu.cfg` (on the SD card, in `/software/nabu`).
 
 ## The storage
 
@@ -132,13 +132,13 @@ All but the first and third are kept, in `nabu.cfg` (on the SD card, in `/nabu`)
 | `nabu.cfg`, on the SD card in `nabu/` | The settings |
 | `quickload.nabu`, on the SD card in `nabu/` | If it is there when the emulator starts, it is loaded and run instead of the ROM's start |
 | `nabu/programs/` | `.nabu` programs. The menu's list starts here |
-| `nabu/store/` | The files that NABU programs keep through RetroNET (`PRINTER.TXT` holds what is printed) |
-| `nabu/segments/<channel>/` | Segments for a channel, used before the internet's : `XXXXXX.pak` (as cloud.nabu.ca has them) or `XXXXXX.nabu` |
-| `nabu/segments/` | Segments for the "None" channel |
+| `software/nabu/store/` | The files that NABU programs keep through RetroNET (`PRINTER.TXT` holds what is printed) |
+| `software/nabu/segments/<channel>/` | Segments for a channel, used before the internet's : `XXXXXX.pak` (as cloud.nabu.ca has them) or `XXXXXX.nabu` |
+| `software/nabu/segments/` | Segments for the "None" channel |
 
 ### Without the internet
 
-Put a cycle's `.pak` files in `nabu/segments/cycle 2 raw/` (or the channel you use), and they are used instead of the internet's. With the "None" channel, only the files in `nabu/segments/` are used.
+Put a cycle's `.pak` files in `software/nabu/segments/cycle 2 raw/` (or the channel you use), and they are used instead of the internet's. With the "None" channel, only the files in `software/nabu/segments/` are used.
 
 ## The keyboard and joysticks
 

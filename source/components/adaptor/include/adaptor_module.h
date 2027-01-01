@@ -14,9 +14,9 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define ADP_SEGMENT_DIRECTORY   "nabu/segments"                                     // On the storage : XXXXXX.pak or .nabu
+#define ADP_SEGMENT_DIRECTORY   "software/nabu/segments"                              // On the storage : XXXXXX.pak or .nabu
 #define ADP_DEFAULT_CHANNEL     "cycle 2 raw"                                       // 1984 v2 : the most complete
-#define ADP_STORE_DIRECTORY     "nabu/store"                                        // RetroNET's files
+#define ADP_STORE_DIRECTORY     "software/nabu/store"                                //  RetroNET's files
 
 void ADPInitialise(void);                                                           // Start the adaptor's task.
 void ADPReset(void);                                                                // The NABU was reset : start again.

@@ -29,7 +29,7 @@
 //          XXXXXX.nabu     the program itself, put into packets here, 991 bytes a packet.
 //
 //      A file on the storage comes first, so a segment can be replaced or added there : in
-//      ADP_SEGMENT_DIRECTORY/<channel> (e.g. "nabu/segments/cycle 2 raw/000001.pak"), or, if
+//      ADP_SEGMENT_DIRECTORY/<channel> (e.g. "software/nabu/segments/cycle 2 raw/000001.pak"), or, if
 //      the channel is none, ADP_SEGMENT_DIRECTORY itself. Each request opens it and reads
 //      just the packet asked for.
 //
