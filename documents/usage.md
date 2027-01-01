@@ -30,6 +30,8 @@ Options go after `ARGS=`, in quotes : `make run ARGS="-channel WEATHER.NABU"`. T
 
 | Option | Does |
 | --- | --- |
+| `<file>` | Start this file, from anywhere on the PC. It can be before or after the options |
+| `-start <file>` | Start one that is on the storage |
 | `-channel <name>` | The channel : `cycle 1 raw` to `cycle 4 raw`, `cycle DJ raw`, or a program in the cloud.nabu.ca catalogue, by its file name (`WEATHER.NABU`, `CRYPTRAIDERS.NABU`) |
 | `-cycle <n>` | Cycle 1 to 4 (0 : none) : the same as `-channel "cycle n raw"` |
 | `-load <file>` | Load a `.nabu` program into memory and run it, instead of the ROM's start |
